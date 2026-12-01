@@ -14,6 +14,7 @@ posição por QR Code, GPS por prédio, painel de lojistas, estatísticas e edit
 | `config.js` | **Você edita**: URL e chave pública do Supabase |
 | `lojas-data.js` | Lojas embutidas (reserva offline) — gerado por `build.py` |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA (instalar / abrir sem internet) |
+| `fonts/archivo-latin.woff2` | Fonte Archivo (Omnibus-Type, SIL Open Font License 1.1), servida do próprio site para valer sem sinal |
 | `supabase.sql` | Tabelas, regras de segurança (RLS) e funções |
 | `seed.sql` | Carga das 684 lojas no banco — gerado por `build.py` |
 | `atualizar_lojas.py`, `build.py`, `lojas.txt` | Reler o site megamoda.com.br e regenerar os dados |
