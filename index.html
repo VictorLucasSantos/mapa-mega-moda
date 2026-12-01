@@ -209,7 +209,7 @@ footer#bar{display:flex;background:var(--panel);border-top:1px solid var(--line)
 #map .mk.hid .cm,#map .mk.hid .pl{opacity:0!important;visibility:hidden!important}
 #map.zn2 .mk.sel .pl{opacity:0;visibility:hidden}#map.zn2 .mk.sel .cm{opacity:1;visibility:visible}
 #map.zm g .zi,#map.zn2 g .zi,#map.zn2 g .zl,#map.zn2 g .zn{display:none}
-#map .mk .pin,#map .clu .pin{transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .18s}
+#map .mk .pin,#map .clu .pin{transition:filter .18s}
 #map .mk .pin{transform-origin:0 0}
 #map.zn2 .mk .pin{transform:scale(var(--pls,1))}
 #map g[data-id]:hover .mk .pin,#map .mk.sel .pin{filter:drop-shadow(0 2px 4px rgba(22,22,63,.45))}
@@ -381,7 +381,9 @@ function lod(vb){
   if(ck!==lodC){ lodC=ck; m.setAttribute("class",ck); }
   m.style.setProperty("--ps",Math.max(1,Math.min(2.8,.8/ppu)).toFixed(2));
   m.style.setProperty("--pls",Math.max(.3,Math.min(1.2,.85/ppu)).toFixed(2)); m.style.setProperty("--lgs",(1/ppu).toFixed(3));
-  clearTimeout(lod.t); lod.t=setTimeout(declutter,320);
+  /* anti-colisão acompanha o movimento quadro a quadro (e um reforço por tempo, caso a aba esteja em segundo plano) */
+  if(!lod.raf) lod.raf=requestAnimationFrame(()=>{ lod.raf=0; declutter(); });
+  clearTimeout(lod.t); lod.t=setTimeout(declutter,150);
 }
 /* anti-colisão: nada se sobrepõe. Prioridade: selecionada, lista, destaque, resto. Tenta a pílula; se bater, vira só o ícone; se ainda bater, some até aproximar mais */
 function declutter(){
@@ -394,6 +396,8 @@ function declutter(){
   items.sort((a,b)=>a.pr-b.pr||a.c.top-b.c.top||a.c.left-b.c.left);
   /* a legenda de catálogo vem primeiro: nenhum rótulo cobre a loja escolhida */
   const placed=[], lgd=m.querySelector(".legenda .lgs"); if(lgd) placed.push(lgd.getBoundingClientRect());
+  /* botões flutuantes do mapa também ocupam lugar: rótulo embaixo deles some */
+  document.querySelectorAll("#mapwrap .fab, #mapwrap .fabl button, #locb").forEach(el=>{ const r=el.getBoundingClientRect(); if(r.width&&r.height) placed.push(r); });
   const hit=a=>placed.some(b=>!(a.right+3<b.left||a.left-3>b.right||a.bottom+2<b.top||a.top-2>b.bottom));
   for(const it of items){
     if(near&&!hit(it.p)){ placed.push(it.p); continue; }
@@ -413,7 +417,7 @@ const pz = MM.panZoom($("map"), $("mapwrap"), {
 });
 function centerOn(x,y,w){ const p = st.v3 ? V().P(x,y,0) : {x,y}; pz.center(p.x,p.y,w); relod(); }
 /* depois de mover o mapa por código, recalcula o nível de zoom e o anti-colisão dos rótulos */
-function relod(){ try{ lod(pz.vb()); }catch(e){} }
+function relod(){ try{ lod(pz.vb()); declutter(); }catch(e){} }
 function fit(){ const g=G[st.g]; if(g) pz.fit(st.v3 ? V().bounds : MM.bounds(g), g.plan ? Infinity : undefined); relod(); } /* planta desenhada: mostra o desenho inteiro */
 function draw(){
   const g=G[st.g]; if(!g) return;
@@ -426,7 +430,7 @@ function draw(){
   const o={fac:!!fac, filter:filtering()?match:null, sel:st.sel, paths, badges, me:st.me&&st.me.g===st.g?st.me:null, stops:Object.keys(stops).length?stops:null};
   $("map").innerHTML = st.v3 ? MM.draw3d(g,Object.assign(o,{V:V()})) : MM.draw(g,o);
   try{ lod(pz.vb()); }catch(e){}
-  clearTimeout(lod.t); lod.t=setTimeout(declutter,320);
+  declutter(); /* na hora: o mapa redesenhado nunca aparece com rótulos encavalados */
 }
 function fitRoute(){
   const g=G[st.g], pts=[]; let paths=[];

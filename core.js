@@ -621,6 +621,8 @@ MM.draw = function (g, o) {
       h += `<text x="${r1(sh.cx)}" y="${r1(sh.cy + fs * 0.35)}" font-size="${r1(fs)}" font-weight="800" fill="${sh.st ? "var(--ink)" : "var(--mut)"}" text-anchor="middle" pointer-events="none">${esc(nm || (sh.k === "loja" ? "sem loja" : ""))}</text>`; }
   }
   { const e = g.entry; h += `<g ${o.edit ? 'data-h="entry" style="cursor:move"' : ""}><rect x="${e.x - 44}" y="${e.y - 11}" width="88" height="22" rx="6" fill="var(--acc2)"/><text x="${e.x}" y="${e.y + 3.5}" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">Entrada/Escadas</text></g>`; }
+  /* rótulos numa camada própria, acima de todas as lojas: a caixa da loja vizinha nunca corta a pílula */
+  let mks = "";
   for (const s of g.stores) {
     const on = !o.filter || o.filter(s), sel = o.sel === s.id, col = MM.SEGCOLOR[s.prim] || "#999";
     if (s.poly && o.edit) continue;
@@ -642,13 +644,14 @@ MM.draw = function (g, o) {
       /* selo desenhado: destaque (estrela), vago (chave), promoção (etiqueta) */
       const BDG = { "★": "M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z", "🔑": "M15 13a4 4 0 100-8 4 4 0 000 8zM12.2 11.8L4 20M7 17l2.5 2.5", "%": "M3 12V4h8l10 10-8 8zM7.5 8.5h.01" };
       const bd = (x, y) => badge ? `<circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="${col2}" stroke-width="1.3"/><g transform="translate(${r1(x - 4)} ${r1(y - 4)}) scale(.333)"><path d="${BDG[badge]}" fill="${badge === "★" ? col2 : "none"}" stroke="${col2}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>` : "";
-      h += `<g class="mk${sel ? " sel" : ""}" data-s="${s.id}" transform="rotate(${r1(-s.ang)})">${sel ? `<circle class="pulse" r="10" fill="${col2}" pointer-events="none"/>` : ""}<g class="pin">` +
+      mks += `<g data-id="${s.id}" opacity="${on ? 1 : 0.2}" style="cursor:pointer" transform="translate(${r1(s.cx)} ${r1(s.cy)}) rotate(${r1(s.ang)})"><g class="mk${sel ? " sel" : ""}" data-s="${s.id}" transform="rotate(${r1(-s.ang)})">${sel ? `<circle class="pulse" r="10" fill="${col2}" pointer-events="none"/>` : ""}<g class="pin">` +
         `<g class="cm"><circle r="11" fill="${col2}" stroke="#fff" stroke-width="2" style="${fl}"/>${MM.icoSvg(s.ik, 0, 0, 12.5, "#fff")}${bd(8.5, -8.5)}</g>` +
         `<g class="pl"><rect x="${hx}" y="-12.5" width="${w}" height="25" rx="12.5" fill="var(--glass)" stroke="${col2}" stroke-width="1.6" style="${fl}"/><circle cx="${hx + 12.5}" r="10" fill="${col2}" stroke="#fff" stroke-width="1.8"/>${MM.icoSvg(s.ik, hx + 12.5, 0, 11.5, "#fff")}<text x="${hx + 27}" y="3.7" font-size="10.5" font-weight="800" fill="var(--ink)">${esc(txt)}</text>${bd(hx + w - 4, -10)}</g>` +
         (sel ? `<g class="stip"><rect x="${r1(-(s.n.length * 3.1 + 9))}" y="-44" width="${r1(s.n.length * 6.2 + 18)}" height="17" rx="8.5" fill="var(--acc2,#2b2860)" stroke="#fff" stroke-width="1.5"/><text y="-32.2" font-size="9.5" font-weight="800" text-anchor="middle" fill="#fff">${esc(s.n)}</text></g>` : "") +
-        `</g></g>`; }
+        `</g></g></g>`; }
     h += `</g>`;
   }
+  h += mks;
   { const by = {}; for (const s of g.stores) if (!o.filter || o.filter(s)) (by[s.cor] || (by[s.cor] = [])).push(s);
     for (const k in by) { const l = by[k], cx = l.reduce((a, s) => a + s.cx, 0) / l.length, cy = l.reduce((a, s) => a + s.cy, 0) / l.length, cnt = {};
       l.forEach(s => cnt[s.prim] = (cnt[s.prim] || 0) + 1); const dom = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], col = MM.SEGCOLOR[dom] || "#777";
