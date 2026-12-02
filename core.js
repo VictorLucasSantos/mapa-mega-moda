@@ -13,7 +13,7 @@ MM.BUILD = {
   park: { name: "Mega Moda Park", short: "Park", addr: "Av. Independência, 3302 – Setor Central, Goiânia – GO", lat: -16.6628, lng: -49.2560 },
   mini: { name: "Mini Moda", short: "Mini Moda", addr: "Rua 67-B, 141b – Setor Norte Ferroviário, Goiânia – GO", lat: -16.6602, lng: -49.2569 },
   /* prédio com planta real desenhada (lojas com localização "Mall – Térreo") */
-  real: { name: "Shopping (planta real)", short: "Planta real", addr: "", lat: -16.6612, lng: -49.2578 }
+  real: { name: "Shopping de demonstração", short: "Demonstração", addr: "", lat: -16.6612, lng: -49.2578 }
 };
 MM.BORDER = ["shopping", "park", "mini", "real"];
 MM.FLOORS = { SS: "Subsolo", T: "Térreo", P1: "Piso 1", G3: "G3 · Serviços e cargas" };
@@ -134,6 +134,7 @@ MM.mk = function (o, i) {
   for (let k = 0; k < 2; k++) num = num.replace(/^(Loja|LJ|ML|G3)\s*/i, "").trim();
   const om = num.match(/\d+/); const ord = om ? +om[0] : 99999;
   const b = /^Rua /.test(cor) ? "park" : /Pirulito|Caramelo/.test(cor) ? "mini" : /^Mall$/.test(cor) ? "real" : "shopping";
+  if (b === "real") cor = "Corredor principal"; /* "Mall" é só a chave do cadastro */
   const prim = cats.find(x => x !== "Feminino") || cats[0] || "Outlets";
   return { id: i, n: o.n, s: o.s, cats, loc: l, f, cor, num, ord, b, g: b + "|" + f, prim, icon: o.vaga ? "🔑" : MM.iconOf(prim), ik: o.vaga ? "_vaga" : prim,
     desc: o.desc || "", prod: o.prod || "", whats: o.whats || "", insta: o.insta || "", promo: o.promo || "", dest: !!o.dest,
@@ -457,7 +458,7 @@ MM.leg = function (G, from, s, label) {
   const exitTo = (fg, to) => { to = to || fg.entry; const r = MM.route(fg, from, to); if (r) { parts.push({ g: fg.key, pts: [from].concat(r.pts) }); m += r.len * fg.mpu; } };
   const fg = from && G[from.g];
   if (!fg) {
-    steps.push(`Vá até o <b>${B.name}</b>${B.addr ? ` (${esc(B.addr)})` : ""}.`); floorMove("T"); walkIn(g.entry, "Da entrada,");
+    steps.push(`Comece pela entrada do <b>${B.name}</b>.`); floorMove("T"); walkIn(g.entry, "Da entrada,");
     warn = "Marque sua posição (botão “Marcar onde estou”, QR Code do corredor ou “Estou nesta loja”) para a rota sair de onde você está.";
   } else if (fg.b !== s.b) {
     steps.push(`Saia do <b>${MM.BUILD[fg.b].name}</b> e vá ao <b>${B.name}</b> — os prédios do complexo ficam lado a lado.`);
@@ -584,11 +585,11 @@ function routeSvg(paths) {
 MM.corAbbr = c => { c = String(c || ""); const r = /^Rua\s*0?(\d+)/i.exec(c); if (r) return "R" + r[1].padStart(2, "0");
   const w = c.split(/\s+/).filter(x => x && !/^(da|do|dos|das|de|e)$/i.test(x));
   return w.length > 1 ? w.map(x => x[0]).join("").toUpperCase().slice(0, 3) : c.toUpperCase().slice(0, 4); };
-MM.refOf = s => { const n = String(s.num || "").split(/[\/,;]/)[0].trim(); return MM.corAbbr(s.cor) + (n ? " " + n : ""); };
-MM.legenda = function (g, s) {
+MM.refOf = s => { const n = String(s.num || "").split(/[\/,;]/)[0].trim(); return n ? MM.corAbbr(s.cor) + " " + n : "S/Nº"; };
+MM.legenda = function (g, s, toLeft) {
   if (!s) return "";
-  const b = MM.bounds(g), nm = s.n.length > 26 ? s.n.slice(0, 25) + "…" : s.n, rf = MM.refOf(s);
-  const W = Math.max(nm.length * 8.6, rf.length * 8) + 8, left = s.cx > b.x + b.w * 0.62, up = s.cy - b.y > b.h * 0.25, dx = left ? -1 : 1;
+  const b = MM.bounds(g), nm = s.n.length > 26 ? s.n.slice(0, 25) + "…" : s.n, rf = s.num ? MM.refOf(s) : s.cor.toUpperCase();
+  const W = Math.max(nm.length * 8.6, rf.length * 8) + 8, left = toLeft != null ? toLeft : s.cx > b.x + b.w * 0.62, up = s.cy - b.y > b.h * 0.4, dx = left ? -1 : 1;
   const ex = dx * 30, ey = up ? -40 : 40, x2 = ex + dx * W, tx = (left ? x2 : ex) + 2;
   /* desenhada em px de tela: o grupo interno é escalado por --lgs (1 / pixels por unidade), então a legenda não encolhe com o zoom */
   return `<g class="legenda" aria-hidden="true" transform="translate(${r1(s.cx)} ${r1(s.cy)})"><g class="lgs"><path class="ln" d="M0 0L${ex} ${ey}H${r1(x2)}"/><circle class="pt" r="4.5"/>` +
@@ -670,7 +671,7 @@ MM.draw = function (g, o) {
   if (o.me) h += `<g transform="translate(${o.me.x} ${o.me.y})" pointer-events="none"><g class="pin"><circle class="pulse" r="8" fill="var(--me)"/><circle r="9" fill="var(--me)" stroke="#fff" stroke-width="3"/><circle r="3" fill="#fff"/></g></g>`;
   for (const m of (MM.MARCOS[g.key] || [])) { const t = MM.MT[m.t]; if (t) h += `<g ${o.edit ? `data-h="M:${m.id}|m" style="cursor:move"` : 'pointer-events="none"'}><circle cx="${r1(m.x)}" cy="${r1(m.y)}" r="${o.edit ? 13 : 9.5}" fill="var(--panel,#fff)" stroke="${o.selSeg === "M:" + m.id ? "#e65100" : "var(--acc2,#2b2860)"}" stroke-width="${o.selSeg === "M:" + m.id ? 3.2 : 1.8}"/>${MM.mtSvg(m.t, m.x, m.y, 12, "var(--acc2,#2b2860)")}</g>`; }
   if (o.qr) for (const p of o.qr) h += `<g pointer-events="none"><rect x="${p.x - 5}" y="${p.y - 5}" width="10" height="10" rx="2" fill="#111"/><rect x="${p.x - 2.5}" y="${p.y - 2.5}" width="5" height="5" fill="#fff"/></g>`;
-  if (!o.edit && o.sel != null) h += MM.legenda(g, g.stores.find(x => x.id === o.sel));
+  if (!o.edit && o.sel != null) h += MM.legenda(g, g.stores.find(x => x.id === o.sel), o.legLeft);
   if (o.edit && o.selSeg && o.selSeg.startsWith("S:")) { const sh = (g.shapes || []).find(x => "S:" + x.id === o.selSeg);
     if (sh) sh.pts.forEach(([x, y], i) => { const [x2, y2] = sh.pts[(i + 1) % sh.pts.length];
       h += `<circle class="hd hm" data-h="S:${sh.id}|a${i}" cx="${r1((x + x2) / 2)}" cy="${r1((y + y2) / 2)}" r="5" fill="#fff" stroke="#e65100" stroke-width="2" style="cursor:copy"/>`;
