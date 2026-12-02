@@ -14,9 +14,9 @@ const CSS = `
 #cam{position:fixed;inset:0;z-index:50;background:#111;color:#fff;display:none;font-family:inherit}
 #cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cam .ctop{position:absolute;left:10px;right:10px;top:10px;background:rgba(22,22,63,.9);border-bottom:2px solid var(--gold,#ffc233);border-radius:12px;padding:10px 12px}
-#cins{font-size:17px;font-weight:800;line-height:1.25}#csub{font-size:13px;opacity:.9;margin-top:3px;line-height:1.35}
-#cbar{height:5px;border-radius:5px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}#cbar i{display:block;height:100%;width:0;background:#4da3ff}
-#carrow{position:absolute;left:50%;top:56%;width:210px;height:210px;margin:-105px 0 0 -105px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));transition:transform .12s linear}
+#cins{font-size:18px;font-weight:800;line-height:1.25}#csub{font-size:13px;opacity:.9;margin-top:3px;line-height:1.35}
+#cbar{height:5px;border-radius:999px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}#cbar i{display:block;height:100%;width:0;background:var(--gold,#ffc233)}
+#carrow{position:absolute;left:50%;top:56%;width:210px;height:210px;margin:-105px 0 0 -105px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));transition:transform .12s linear}
 #carrow path{fill:#1a73e8;stroke:#fff;stroke-width:5;stroke-linejoin:round}
 #cmini{position:absolute;left:10px;bottom:74px;width:128px;height:128px;border-radius:12px;background:var(--bg,#f6f5fa);border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #cmsg{position:absolute;right:10px;left:150px;bottom:78px;font-size:13px;font-weight:700;background:rgba(22,22,63,.9);border-radius:10px;padding:8px 10px;line-height:1.35;display:none}
@@ -29,7 +29,7 @@ const CSS = `
 #cam .ctop,#cam .cbot,#cmsg{z-index:3}
 #ccone{display:none;position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;z-index:2;pointer-events:none;transition:transform .15s linear}
 #ccone path{fill:rgba(26,115,232,.38)}
-#cdot{display:none;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35),0 2px 8px rgba(0,0,0,.45);z-index:2;pointer-events:none}
+#cdot{display:none;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35),0 2px 8px rgba(0,0,0,.4);z-index:2;pointer-events:none}
 #cam.mapmode{background:var(--bg,#f6f5fa)}
 #cam.mapmode video,#cam.mapmode #carrow{display:none}
 #cam.mapmode #ccone,#cam.mapmode #cdot{display:block}

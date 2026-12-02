@@ -23,7 +23,14 @@ colors:
   ok: "#0b7a3b"
   warn-bg: "#fff4d6"
   warn-line: "#e4b73a"
-  whatsapp: "#1faa59"
+  whatsapp: "#128a45"
+  soon: "#b45309"
+  closed: "#b4232b"
+  night: "#0f0f26"
+  on-navy-muted: "#d9d7f2"
+  lavender: "#c9c6ff"
+  gold-bright: "#ffc933"
+  shadow-overlay: "rgba(0,0,0,.4)"
 typography:
   display:
     fontFamily: "Archivo, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
@@ -93,7 +100,14 @@ typography:
     fontSize: "12px"
     fontWeight: 700
     lineHeight: 1.2
+  counter:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 800
+    lineHeight: 1.2
+    fontFeature: "'tnum' 1, 'lnum' 1"
 rounded:
+  swatch: "2px"
   map-box: "6px"
   sm: "8px"
   md: "10px"
@@ -237,7 +251,10 @@ Marinho, rosa e dourado da marca Mega Moda sobre papel couché frio; a cor de se
 - **Fio** (line): todos os fios de 1px, divisórias do índice, bordas de chip e botão.
 - **Corredor** (corridor) e **Chip** (chip): corredores no mapa; fundo de hover e trilho das barras de passo.
 - **Estados de box**: selecionado (selected), vago com contorno tracejado (vacant), destaque (featured).
-- **Funcionais**: azul "você está aqui" e rota tracejada (you-blue), laranja dos pinos da Minha lista (list-orange), aberto (ok), aviso (warn-bg + warn-line), verde WhatsApp (whatsapp) só nos botões que abrem o WhatsApp ("WhatsApp" da loja e "Tenho interesse" do box vago).
+- **Funcionais**: azul "você está aqui" e rota tracejada (you-blue), laranja dos pinos da Minha lista (list-orange), horário "aberto" (ok), "fecha em breve" (soon) e "fechado" (closed), aviso (warn-bg + warn-line), verde WhatsApp (whatsapp, escurecido para passar 4,5:1 com texto branco) só nos botões que abrem o WhatsApp ("WhatsApp" da loja e "Tenho interesse" do box vago).
+- **Sobre o marinho**: o subtítulo do cabeçalho usa on-navy-muted (lavanda clara), nunca cinza.
+- **Tema escuro**: fundo night (#0f0f26), que também é a tinta dos botões claros no escuro (botão "Navegar" lavanda, placa da entrada). A lavanda (lavender) e o dourado vivo (gold-bright) são as superfícies de placa e selo no escuro.
+- **Sombra de sobreposição** (shadow-overlay): única sombra das peças que flutuam sobre o vídeo da câmera (seta, ponto "você", mini-mapa).
 
 ### Cores de segmento
 As 18 cores de `MM.SEGS` (Feminino #e0618e, Masculino #3b6fd1, Jeans #2f3d8f, Infantil #f2b632 etc.) identificam categorias e devem continuar distinguíveis entre si. Aparecem como tira de 4px no topo do box, contorno fino do box, tinta translúcida (`.tint`, opacidade 0.07 a 0.42 conforme o zoom) e marcador circular.
@@ -246,6 +263,8 @@ As 18 cores de `MM.SEGS` (Feminino #e0618e, Masculino #3b6fd1, Jeans #2f3d8f, In
 **The Rosa É Ação Rule.** Rosa marca só o que está selecionado ou a ação principal da tela. Se algo rosa não é clicável nem escolhido, está errado.
 
 **The Ouro Velho Rule.** REF em texto usa gold-ink sobre claro e gold sobre escuro. O dourado vivo (#ffc233) é fio, foco e estado ligado, nunca texto sobre papel.
+
+**The Placa Legível Rule.** A placa "Entrada/Escadas" e os selos de troca de andar ("Suba para o Piso 1", "Você chega aqui") usam variáveis próprias nos três temas: `--ent-bg`/`--ent-ink` e `--bdg-bg`/`--bdg-ink`. Claro: marinho com texto branco; escuro: lavanda (placa) e dourado vivo (selo) com texto night/marinho; alto contraste escuro: branco e amarelo com texto preto. Nunca menos de 7:1.
 
 **The Tema Triplo Rule.** Toda cor nova entra nos três conjuntos de variáveis: claro (`:root`), escuro (`[data-theme=dark]`) e alto contraste (`[data-hc]`, que endurece tinta, fio e rosa para #b3003f). Nenhuma cor fica fixa no componente se tiver papel de tema.
 
@@ -300,7 +319,7 @@ Plano por padrão. Profundidade vem de tom (couché sob papel branco), de fios d
 
 ## Shapes
 
-Cantos suaves e consistentes por tamanho: 12px (`--r`) para botões, campo de busca e caixas de conteúdo; 10px para botões de ícone, logo, aviso e caixas de alerta; 8px para os quadrados de número de parada e botões mínimos; 16px só nos cantos de cima da gaveta; 6px nos boxes de loja do mapa; 999px para chips, contadores e selos. O fio é a forma principal: 1px (`--line`) para divisórias e bordas, 1.5px para o botão secundário e o botão de adicionar, 2px dourado sob o cabeçalho, 3px rosa sob a aba e acima do item de navegação ativos.
+Cantos suaves e consistentes por tamanho: 12px (`--r`) para botões, campo de busca, caixas de conteúdo e a coluna de controles do mapa; 10px para botões de ícone, logo, aviso e caixas de alerta; 8px para os quadrados de número de parada e botões mínimos; 16px só nos cantos de cima da gaveta; 6px nos boxes de loja do mapa e nas etiquetas "para alugar"/"promoção"; 2px nas amostras de cor de segmento e no trilho das barras de passo; 999px para chips, contadores, selos, alça da gaveta e barra de progresso da câmera. O fio é a forma principal: 1px (`--line`) para divisórias e bordas, 1.5px para o botão secundário e o botão de adicionar, 2px dourado sob o cabeçalho, 3px rosa sob a aba e acima do item de navegação ativos.
 
 A tira de cor chapada é a forma do segmento: 4px no topo de cada box do mapa e 4px de altura nas barras dos passos medidos. Box vago usa contorno tracejado (4 2).
 
@@ -343,6 +362,9 @@ REF grande (28px) à esquerda, separado do nome (24px, condensado) por fio verti
 
 ### Legenda de catálogo (assinatura do mapa)
 `MM.legenda`: da loja escolhida sai uma linha de 1.2px em tinta (sem escalar com o zoom), com um ponto rosa de 4.5px e contorno na cor do fundo, que sobe ou desce 40px e corre na horizontal até o rótulo: REF em gold-ink a 13px sobre o nome em tinta a 17px, ambos 850 condensados, com halo de 4px. A direção (esquerda/direita, cima/baixo) segue a posição da loja na planta. Desenhada em pixels de tela (escala `--lgs`), entra com revelação da esquerda para a direita em 0.26s e fica estática com movimento reduzido. Some no zoom mais distante.
+
+### Placa da entrada e selos de andar
+Desenhados em tamanho fixo de tela (classe `.lgs`, escala `--lgs` = 1 ÷ pixels por unidade do mapa), legíveis em qualquer zoom, no 2D e no 3D. Placa: 112 × 24 px, canto 6px, texto 12px/800. Selo: pílula de 22px de altura, texto 12px/800, seta desenhada em SVG (nunca o caractere ↑/↓), pino e haste até o ponto; perto da entrada o selo perde pino e haste para não cobrir a placa, e selos no mesmo ponto empilham de 26 em 26 px. Os dois ocupam lugar no anti-colisão: nenhum rótulo de loja fica por cima deles.
 
 ### Passos medidos
 Lista numerada com número condensado e tabular em muted, texto 14.5px e, sob cada passo com distância, uma barra de 4px cujo comprimento é proporcional aos metros do trecho (preenchimento marinho sobre trilho chip). Fios de 1px entre passos.

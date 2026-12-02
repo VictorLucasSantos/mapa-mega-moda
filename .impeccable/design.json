@@ -243,6 +243,41 @@
           "#7fdd97",
           "#cffcd8"
         ]
+      },
+      "whatsapp": {
+        "role": "functional",
+        "displayName": "Verde WhatsApp",
+        "canonical": "oklch(55.6% 0.143 151.2)"
+      },
+      "soon": {
+        "role": "functional",
+        "displayName": "Fecha em breve",
+        "canonical": "oklch(55.5% 0.146 49.0)"
+      },
+      "closed": {
+        "role": "functional",
+        "displayName": "Fechado",
+        "canonical": "oklch(50.2% 0.180 24.3)"
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Noite (fundo escuro)",
+        "canonical": "oklch(18.3% 0.046 280.8)"
+      },
+      "on-navy-muted": {
+        "role": "neutral",
+        "displayName": "Lavanda sobre marinho",
+        "canonical": "oklch(88.9% 0.037 289.0)"
+      },
+      "lavender": {
+        "role": "neutral",
+        "displayName": "Lavanda (placa no escuro)",
+        "canonical": "oklch(84.8% 0.079 287.0)"
+      },
+      "gold-bright": {
+        "role": "tertiary",
+        "displayName": "Dourado vivo (selo no escuro)",
+        "canonical": "oklch(86.1% 0.163 87.1)"
       }
     },
     "themes": {
