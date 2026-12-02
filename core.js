@@ -468,7 +468,7 @@ MM.leg = function (G, from, s, label) {
     steps.push(nm ? `Vá até ${nm.a} mais perto de você (marcado no mapa).` : "Vá até a escada/elevador mais próximo.");
     exitTo(fg, ex); m += MM.PEN.floor; floorMove(fg.f, nm && nm.a); walkIn(ar, ex.t ? "Saindo " + nm.d + "," : "Saindo da escada,");
     const up = MM.FLEVEL[s.f] > MM.FLEVEL[fg.f], fl = MM.FLOORS[s.f].split(" ·")[0];
-    vert.push({ g: fg.key, x: ex.x, y: ex.y, text: (up ? "↑ Suba" : "↓ Desça") + " para o " + fl }, { g: g.key, x: ar.x, y: ar.y, text: "Você chega aqui" });
+    vert.push({ g: fg.key, x: ex.x, y: ex.y, text: (up ? "Suba" : "Desça") + " para o " + fl, dir: up ? "up" : "down" }, { g: g.key, x: ar.x, y: ar.y, text: "Você chega aqui" });
   } else walkIn(from, label || "De onde você está,");
   return { steps, warn, m, parts, vert };
 };
@@ -621,9 +621,8 @@ MM.draw = function (g, o) {
     if (nm || o.edit) { const fs = Math.max(6.5, Math.min(15, Math.min(sh.w / Math.max(4, (nm || "?").length * 0.62), sh.h * 0.32)));
       h += `<text x="${r1(sh.cx)}" y="${r1(sh.cy + fs * 0.35)}" font-size="${r1(fs)}" font-weight="800" fill="${sh.st ? "var(--ink)" : "var(--mut)"}" text-anchor="middle" pointer-events="none">${esc(nm || (sh.k === "loja" ? "sem loja" : ""))}</text>`; }
   }
-  /* placa da entrada: no app tem tamanho fixo na tela (legível em qualquer zoom); no painel segue o mapa para poder arrastar */
-  { const e = g.entry; h += o.edit ? `<g data-h="entry" style="cursor:move"><rect x="${e.x - 44}" y="${e.y - 11}" width="88" height="22" rx="6" fill="var(--acc2)"/><text x="${e.x}" y="${e.y + 3.5}" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">Entrada/Escadas</text></g>`
-      : `<g pointer-events="none" transform="translate(${r1(e.x)} ${r1(e.y)})"><g class="lgs"><rect x="-56" y="-12" width="112" height="24" rx="6" fill="var(--acc2)" stroke="var(--halo)" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">Entrada/Escadas</text></g></g>`; }
+  /* placa da entrada: no painel segue o mapa para poder arrastar; no app é desenhada mais abaixo, por cima dos rótulos */
+  if (o.edit) { const e = g.entry; h += `<g data-h="entry" style="cursor:move"><rect x="${e.x - 44}" y="${e.y - 11}" width="88" height="22" rx="6" fill="var(--acc2)"/><text x="${e.x}" y="${e.y + 3.5}" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">Entrada/Escadas</text></g>`; }
   /* rótulos numa camada própria, acima de todas as lojas: a caixa da loja vizinha nunca corta a pílula */
   let mks = "";
   for (const s of g.stores) {
@@ -655,6 +654,8 @@ MM.draw = function (g, o) {
     h += `</g>`;
   }
   h += mks;
+  /* placa da entrada em tamanho fixo de tela, acima dos rótulos das lojas */
+  if (!o.edit) { const EX = g.entry.x, EY = g.entry.y; h += `<g class="ent" pointer-events="none" transform="translate(${r1(EX)} ${r1(EY)})"><g class="lgs"><rect x="-56" y="-12" width="112" height="24" rx="6" fill="var(--ent-bg,#2b2860)" stroke="var(--halo)" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="var(--ent-ink,#fff)" text-anchor="middle">Entrada/Escadas</text></g></g>`; }
   { const by = {}; for (const s of g.stores) if (!o.filter || o.filter(s)) (by[s.cor] || (by[s.cor] = [])).push(s);
     for (const k in by) { const l = by[k], cx = l.reduce((a, s) => a + s.cx, 0) / l.length, cy = l.reduce((a, s) => a + s.cy, 0) / l.length, cnt = {};
       l.forEach(s => cnt[s.prim] = (cnt[s.prim] || 0) + 1); const dom = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], col = MM.SEGCOLOR[dom] || "#777";
@@ -667,8 +668,9 @@ MM.draw = function (g, o) {
     if (len > 260) h += lab(len - 6, flip ? "start" : "end");
   }
   h += routeSvg(paths);
-  (o.badges || []).forEach(bd => { h += MM.badgeSvg(bd.x, bd.y, bd.text, !!MM.dark); });
+  { const seen = {}; (o.badges || []).forEach(bd => { const kk = Math.round(bd.x / 20) + "," + Math.round(bd.y / 20), k = seen[kk] = (seen[kk] == null ? 0 : seen[kk] + 1); h += MM.badgeSvg(bd.x, bd.y, bd.text, !!MM.dark, Math.hypot(bd.x - g.entry.x, bd.y - g.entry.y) < 40, bd.dir, k); }); }
   if (paths.length && (!o.stops || o.fac)) { const l = paths[paths.length - 1], e = l[l.length - 1]; if (e) h += `<circle cx="${r1(e.x)}" cy="${r1(e.y)}" r="6" fill="var(--acc)" stroke="#fff" stroke-width="2" pointer-events="none"/>`; }
+  if (o.feitos) for (const s of g.stores) if (o.feitos.includes(s.id)) h += `<g class="stp feito" transform="translate(${r1(s.door.x)} ${r1(s.door.y)})" pointer-events="none"><g class="pin"><path d="M0 0C-3-8-11-12-11-20a11 11 0 0122 0C11-12 3-8 0 0z" fill="var(--chip,#eeedf6)" stroke="var(--mut,#58567c)" stroke-width="1.6"/><path d="M-4.5 -20l3 3 6-6" fill="none" stroke="var(--mut,#58567c)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
   if (o.stops) for (const s of g.stores) { const n = o.stops[s.id]; if (n) h += `<g class="stp" transform="translate(${r1(s.door.x)} ${r1(s.door.y)})" pointer-events="none"><g class="pin"><path d="M0 0C-3-8-11-12-11-20a11 11 0 0122 0C11-12 3-8 0 0z" fill="var(--lst)" stroke="#fff" stroke-width="2.4"/><text y="-16.5" font-size="11" font-weight="900" fill="#fff" text-anchor="middle">${n}</text></g></g>`; }
   if (o.me) h += `<g transform="translate(${o.me.x} ${o.me.y})" pointer-events="none"><g class="pin"><circle class="pulse" r="8" fill="var(--me)"/><circle r="9" fill="var(--me)" stroke="#fff" stroke-width="3"/><circle r="3" fill="#fff"/></g></g>`;
   for (const m of (MM.MARCOS[g.key] || [])) { const t = MM.MT[m.t]; if (t) h += `<g ${o.edit ? `data-h="M:${m.id}|m" style="cursor:move"` : 'pointer-events="none"'}><circle cx="${r1(m.x)}" cy="${r1(m.y)}" r="${o.edit ? 13 : 9.5}" fill="var(--panel,#fff)" stroke="${o.selSeg === "M:" + m.id ? "#e65100" : "var(--acc2,#2b2860)"}" stroke-width="${o.selSeg === "M:" + m.id ? 3.2 : 1.8}"/>${MM.mtSvg(m.t, m.x, m.y, 12, "var(--acc2,#2b2860)")}</g>`; }
@@ -701,7 +703,10 @@ function hexMix(h, to, t) {
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 /* selo de troca de andar: tamanho fixo na tela (--lgs) e acima da placa da entrada, para os dois nunca se cobrirem */
-MM.badgeSvg = (x, y, text, D) => { const w = text.length * 7.2 + 20; return `<g pointer-events="none" transform="translate(${r1(x)} ${r1(y)})"><g class="lgs"><rect x="${r1(-w / 2)}" y="-46" width="${r1(w)}" height="22" rx="11" fill="${D ? "#ffc933" : "#2b2860"}" stroke="${D ? "#14132e" : "#fff"}" stroke-width="1.5"/><path d="M0 -24V-6" stroke="${D ? "#ffc933" : "#2b2860"}" stroke-width="1.5"/><text y="-30.5" font-size="12" font-weight="800" fill="${D ? "#16163f" : "#fff"}" text-anchor="middle">${esc(text)}</text><circle r="4" fill="${D ? "#ffc933" : "#2b2860"}" stroke="#fff" stroke-width="1.5"/></g></g>`; };
+MM.badgeSvg = (x, y, text, D, perto, dir, k) => { k = k || 0; const dy = -26 * k, ar = dir ? 16 : 0, w = text.length * 7.2 + 20 + ar, x0 = -w / 2;
+  /* seta desenhada (não caractere); perto da entrada, sem pino nem haste, para não cobrir a placa */
+  const seta = dir ? `<path d="${dir === "up" ? "M0 5V-5M-4 -1L0 -5L4 -1" : "M0 -5V5M-4 1L0 5L4 1"}" transform="translate(${r1(x0 + 14)} -35)" fill="none" stroke="var(--bdg-ink,#fff)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` : "";
+  return `<g class="bdg" pointer-events="none" transform="translate(${r1(x)} ${r1(y)})"><g class="lgs"><g transform="translate(0 ${dy})"><rect x="${r1(x0)}" y="-46" width="${r1(w)}" height="22" rx="11" fill="var(--bdg-bg,#2b2860)" stroke="var(--halo,#fff)" stroke-width="1.5"/>${seta}${perto || k ? "" : `<path d="M0 -24V-6" stroke="var(--bdg-bg,#2b2860)" stroke-width="1.5"/><circle r="4" fill="var(--bdg-bg,#2b2860)" stroke="#fff" stroke-width="1.5"/>`}<text x="${r1(ar / 2)}" y="-30.5" font-size="12" font-weight="800" fill="var(--bdg-ink,#fff)" text-anchor="middle">${esc(text)}</text></g></g></g>`; };
 MM.draw3d = function (g, o) {
   o = o || {}; const V = o.V, P = V.P, pt = p => r1(p.x) + "," + r1(p.y);
   const paths = o.paths || (o.path ? [o.path] : []);
@@ -754,14 +759,14 @@ MM.draw3d = function (g, o) {
     const dx = s.x2 - s.x1, dy = s.y2 - s.y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len * g.cw / 2, ny = dx / len * g.cw / 2, ec = D ? "#4b4a86" : "#b7a78d";
     [1, -1].forEach(k => { const a = P(s.x1 + nx * k, s.y1 + ny * k, 0.3), c = P(s.x2 + nx * k, s.y2 + ny * k, 0.3); h += `<line x1="${r1(a.x)}" y1="${r1(a.y)}" x2="${r1(c.x)}" y2="${r1(c.y)}" stroke="${ec}" stroke-width="1" pointer-events="none"/>`; });
   }
-  for (const s of g.stores) { if (!s.door) continue; const a = P(s.door.x, s.door.y, 0.5); h += `<ellipse cx="${r1(a.x)}" cy="${r1(a.y)}" rx="3.2" ry="${r1(3.2 * V.K)}" fill="${s.vaga ? "#e2a400" : (D ? "#8f89ff" : "#2b2860")}" opacity=".85" pointer-events="none"/>`; }
-  { const e = g.entry, bx = box(e.x, e.y, 0, 88, 22, 7, "#2b2860", "#2b2860", "#16163f", 0.8); h += bx.h + `<text x="${r1(bx.top.x)}" y="${r1(bx.top.y + 3)}" font-size="8" font-weight="800" fill="#fff" text-anchor="middle" pointer-events="none">Entrada/Escadas</text>`; }
+  for (const s of g.stores) { if (!s.door) continue; const a = P(s.door.x, s.door.y, 0.5); h += `<ellipse cx="${r1(a.x)}" cy="${r1(a.y)}" rx="3.2" ry="${r1(3.2 * V.K)}" fill="${s.vaga ? "#e2a400" : "var(--acc2)"}" opacity=".85" pointer-events="none"/>`; }
+
   const depth = s => { const dx = s.cx - V.cx, dy = s.cy - V.cy; return dx * V.s + dy * V.c; };
   const stores = g.stores.slice().sort((a, b) => depth(a) - depth(b)), tops = {};
   for (const s of stores) {
     const on = !o.filter || o.filter(s), sel = o.sel === s.id, col = MM.SEGCOLOR[s.prim] || "#999";
     const H = !on ? 3 : sel ? 26 : s.dest ? 18 : 14, k = Math.min(1, s.bw / 40), wall = D ? "#4a4880" : "#d8d0c2";
-    const bx = box(s.cx, s.cy, s.ang, s.bw, s.bh, s.poly ? Math.min(H, 8 + (sel ? 10 : 0)) : H, sel ? (D ? "#5a2a55" : "#ffe4ee") : s.vaga ? (D ? "#5a4a12" : "#ffe69a") : s.dest ? (D ? "#34304f" : "#fffaf0") : (D ? hexMix(col, 22, 0.7) : hexMix(col, 255, 0.78)), sel ? col : wall, sel ? "#cc3366" : s.vaga ? "#c98a00" : s.dest ? "#e2a400" : "rgba(0,0,0,.25)", sel ? 2 : s.dest ? 1.6 : 0.6, s.poly);
+    const bx = box(s.cx, s.cy, s.ang, s.bw, s.bh, s.poly ? Math.min(H, 8 + (sel ? 10 : 0)) : H, sel ? (D ? "#5a2a55" : "#ffe4ee") : s.vaga ? (D ? "#5a4a12" : "#ffe69a") : s.dest ? (D ? "#34304f" : "#fffaf0") : (D ? hexMix(col, 22, 0.7) : hexMix(col, 255, 0.78)), sel ? col : wall, sel ? "var(--acc)" : s.vaga ? "#c98a00" : s.dest ? "#e2a400" : "rgba(0,0,0,.25)", sel ? 2 : s.dest ? 1.6 : 0.6, s.poly);
     tops[s.id] = bx.top;
     h += `<g data-id="${s.id}" opacity="${on ? 1 : 0.35}" style="cursor:pointer">${bx.h}`;
     if (on) {
@@ -775,7 +780,9 @@ MM.draw3d = function (g, o) {
   const lift = paths.map(pa => (pa || []).map(p => P(p.x, p.y, 1.5)));
   lift.forEach(pa => { if (pa.length < 2) return; const pts = pa.map(pt).join(" "); h += `<polyline points="${pts}" fill="none" stroke="${D ? "#14132e" : "#fff"}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/><polyline class="route" points="${pts}" fill="none" stroke="var(--me)" stroke-width="4" stroke-dasharray="8 4" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`; });
   const pin = (p, fill, label) => `<g pointer-events="none"><line x1="${r1(p.x)}" y1="${r1(p.y)}" x2="${r1(p.x)}" y2="${r1(p.y - 15)}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><circle cx="${r1(p.x)}" cy="${r1(p.y - 20)}" r="8.5" fill="${fill}" stroke="#fff" stroke-width="2.2"/>${label != null ? `<text x="${r1(p.x)}" y="${r1(p.y - 16.8)}" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle">${label}</text>` : ""}</g>`;
-  (o.badges || []).forEach(bd => { const p = P(bd.x, bd.y, 0); h += MM.badgeSvg(p.x, p.y, bd.text, D); });
+  { const ep = P(g.entry.x, g.entry.y, 6), EX = ep.x, EY = ep.y; h += `<g class="ent" pointer-events="none" transform="translate(${r1(EX)} ${r1(EY)})"><g class="lgs"><rect x="-56" y="-12" width="112" height="24" rx="6" fill="var(--ent-bg,#2b2860)" stroke="var(--halo)" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="var(--ent-ink,#fff)" text-anchor="middle">Entrada/Escadas</text></g></g>`; }
+  { const seen = {}; (o.badges || []).forEach(bd => { const p = P(bd.x, bd.y, 0), kk = Math.round(bd.x / 20) + "," + Math.round(bd.y / 20), k = seen[kk] = (seen[kk] == null ? 0 : seen[kk] + 1); h += MM.badgeSvg(p.x, p.y, bd.text, D, Math.hypot(bd.x - g.entry.x, bd.y - g.entry.y) < 40, bd.dir, k); }); }
+  if (o.feitos) for (const s of g.stores) if (o.feitos.includes(s.id)) h += pin(P(s.door.x, s.door.y, 0), "var(--mut)", null);
   if (o.stops) { for (const s of g.stores) { const n = o.stops[s.id]; if (n) h += pin(P(s.door.x, s.door.y, 0), "var(--lst)", n); } }
   if (paths.length && (!o.stops || o.fac)) { const l = paths[paths.length - 1], e = l[l.length - 1]; if (e) h += pin(P(e.x, e.y, 0), "var(--acc)", null); }
   if (o.me) { const p = P(o.me.x, o.me.y, 0); h += `<ellipse class="pulse3" cx="${r1(p.x)}" cy="${r1(p.y)}" rx="13" ry="${r1(13 * V.K)}" fill="var(--me)" opacity=".28" pointer-events="none"/>` + pin(p, "var(--me)", null); }

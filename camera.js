@@ -24,7 +24,7 @@ const CSS = `
 #cam .cbot button{flex:1;font:inherit;font-size:13px;font-weight:800;padding:12px 6px;min-height:46px;border-radius:12px;border:0;background:var(--panel,#fff);color:var(--ink,#17163a);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
 #cam .cbot button:disabled{opacity:.45;cursor:default}
 #cam .cbot button:focus-visible{outline:2px solid var(--gold,#ffc233);outline-offset:2px}
-#cam .cbot #cnext{flex:1.6;background:var(--acc,#cc3366);color:var(--acc-ink,#fff)}#cam .cbot #cclose{flex:.6}
+#cam .cbot #cnext{flex:1.6;background:var(--acc,#cc3366);color:var(--acc-ink,#fff)}#cam .cbot #cclose{flex:0 0 46px;margin-left:8px}
 #cam.done #carrow{display:none}
 #cam .ctop,#cam .cbot,#cmsg{z-index:3}
 #ccone{display:none;position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;z-index:2;pointer-events:none;transition:transform .15s linear}
@@ -42,12 +42,17 @@ function ui() {
   const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
   el = document.createElement("div"); el.id = "cam"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Navegação até a loja");
   el.innerHTML = `<video playsinline autoplay muted></video>
-    <div class="ctop"><div id="cins"></div><div id="csub"></div><div id="cbar"><i></i></div></div>
+    <div class="ctop"><div id="cins" aria-live="polite"></div><div id="csub"></div><div id="cbar"><i></i></div></div>
     <svg id="carrow" viewBox="-50 -50 100 100"><path d="M0 -44 L28 0 H11 V42 H-11 V0 H-28 Z"/></svg>
     <svg id="cmini" xmlns="http://www.w3.org/2000/svg"></svg>
-    <svg id="ccone" viewBox="-50 -50 100 100"><path d="M0 0 L-24 -46 A52 52 0 0 1 24 -46 Z"/></svg><div id="cdot"></div><div id="cmsg"></div>
+    <svg id="ccone" viewBox="-50 -50 100 100"><path d="M0 0 L-24 -46 A52 52 0 0 1 24 -46 Z"/></svg><div id="cdot"></div><div id="cmsg" aria-live="polite"></div>
     <div class="cbot"><button id="cprev">${ci("prev")}Voltar</button><button id="cmode"></button><button id="calign">${ci("compass")}Alinhar</button><button id="cnext"></button><button id="cclose" aria-label="Fechar">${ci("x")}</button></div>`;
-  el.setAttribute("tabindex", "-1"); el.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
+  el.setAttribute("tabindex", "-1");
+  el.addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.preventDefault(); close(); return; }
+    if (e.key === "Tab") { const b = [...el.querySelectorAll(".cbot button")].filter(x => !x.disabled && x.offsetParent); if (!b.length) return;
+      const i = b.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? b.length - 1 : i - 1) : (i < 0 || i >= b.length - 1 ? 0 : i + 1); e.preventDefault(); b[n].focus(); }
+  });
   document.body.appendChild(el);
   const $ = id => document.getElementById(id);
   $("cclose").onclick = close;
@@ -112,7 +117,8 @@ function onMotion(e) {
 function walked(m) {
   if (!S || S.done) return; const l = S.legs[S.i]; if (!l) return;
   S.walked += m; paintProgress(); autoAlign();
-  if (S.walked >= l.m - 1) { try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} step(1); }
+  /* no último trecho o pedômetro não registra a chegada sozinho: a pessoa confirma em "Cheguei" */
+  if (S.walked >= l.m - 1) { try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} if (S.i < S.legs.length - 1) step(1); }
 }
 function pos() {
   const l = S.legs[S.i]; if (!l) return S.store.door;
@@ -189,17 +195,17 @@ function mini() {
   m.setAttribute("viewBox", `${p.x - w / 2} ${p.y - w / 2} ${w} ${w}`);
   m.innerHTML = MM.draw(S.g, { sel: S.store.id, path: S.pts, me: p, semLegenda: true });
   /* placas de tamanho fixo (entrada, troca de andar) seguem a escala do mini-mapa */
-  const px = m.getBoundingClientRect().width || 128; m.style.setProperty("--lgs", ((w / px) * (S.mapMode ? 1 : 0.7)).toFixed(3));
+  const px = m.clientWidth || 128; m.style.setProperty("--lgs", ((w / px) * (S.mapMode ? 1 : 0.7)).toFixed(3));
   mapSpin();
 }
 function paint() {
   el.classList.toggle("done", !!S.done);
   const tag = S.cb.tag ? S.cb.tag() : "", more = !!(S.cb.hasNext && S.cb.hasNext());
-  $("cnext").innerHTML = S.done ? (more ? "Próxima parada" + ci("next") : ci("check") + "Concluir") : S.i >= S.legs.length - 1 ? ci("check") + "Cheguei" : "Próximo" + ci("next");
+  $("cnext").innerHTML = S.done ? (more ? "Seguir" + ci("next") : ci("check") + "Concluir") : S.i >= S.legs.length - 1 ? ci("check") + "Cheguei" : "Próximo" + ci("next");
   $("cprev").disabled = !S.done && S.i === 0;
-  if (S.done) { $("cins").innerHTML = (tag ? tag + " · " : "") + S.arrive; $("csub").textContent = more ? "Toque em “Próxima parada” para seguir sua lista." : "Procure a fachada da loja."; $("cbar").firstChild.style.width = "100%"; return mini(); }
+  if (S.done) { $("cmsg").style.display = "none"; $("cins").innerHTML = (tag ? tag + " · " : "") + S.arrive; $("csub").textContent = more ? "Toque em “Seguir” para ir à próxima loja da lista." : "Procure a fachada da loja."; $("cbar").firstChild.style.width = "100%"; return mini(); }
   const l = S.legs[S.i];
-  if (!l) { S.done = true; return paint(); }
+  if (!l) { S.done = true; S.cb.move && S.cb.move(S.store.door, S.g.key, "chegou", S.store); return paint(); } /* já na porta: conta como chegada */
   $("cins").innerHTML = `${tag ? tag + " · " : ""}trecho ${S.i + 1} de ${S.legs.length} · Siga ${l.lane ? "pela" : "por"} <b>${esc(l.name || "este corredor")}</b>`;
   paintArrow(); paintProgress();
   if (S.north == null && !(S.noteUntil > Date.now())) note(S.compass === false ? "Sem bússola: use o texto e o botão “Próximo” a cada esquina." : S.mapMode ? "Comece a andar pelo corredor, no sentido da linha azul: o mapa se alinha sozinho. Ou aponte o celular ao longo do corredor e toque em Alinhar." : "Aponte a câmera ao longo do corredor, no sentido da linha azul do mapinha, e toque em Alinhar.");
@@ -223,7 +229,8 @@ async function scanLoop() {
 
 async function open(o) {
   ui(); if (S) close();
-  S = { g: o.g, store: o.store, cb: o, heading: null, compass: null, north: null, done: false };
+  const prev = document.activeElement;
+  S = { g: o.g, store: o.store, cb: o, heading: null, compass: null, north: null, done: false, prevFocus: prev };
   try { const n = JSON.parse(localStorage.getItem("mm_north") || "{}"); if (typeof n[o.g.key] === "number") S.north = n[o.g.key]; } catch (e) {}
   if (S.north == null && typeof o.g.north === "number") S.north = o.g.north;
   plan(o.from); el.style.display = "block"; $("cmsg").style.display = "none";
@@ -255,7 +262,8 @@ function close() {
   if (S.stream) S.stream.getTracks().forEach(t => t.stop());
   clearInterval(S.scan); W.removeEventListener(S.oev, onOrient); W.removeEventListener("devicemotion", onMotion);
   const v = el.querySelector("video"); v.srcObject = null; el.style.display = "none";
-  const cb = S.cb; S = null; cb.close && cb.close();
+  const cb = S.cb, pf = S.prevFocus; S = null; cb.close && cb.close();
+  try { if (pf && pf.isConnected && pf.offsetParent) pf.focus({ preventScroll: true }); else { const l = document.getElementById("lcam") || document.querySelector("#bar button.on"); l && l.focus({ preventScroll: true }); } } catch (e) {}
 }
 MM.cam = { open, close, _state: () => S, _walked: walked };
 })(window);
