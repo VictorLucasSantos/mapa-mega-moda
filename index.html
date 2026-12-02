@@ -65,6 +65,7 @@ svg#map{width:100%;height:100%;display:block;user-select:none}
 .fabl button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.fabl button.on .i{color:inherit}
 #locb{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);display:none;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:var(--panel);color:var(--ink);font-size:13.5px;font-weight:700;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;cursor:pointer}
 #locb i{width:10px;height:10px;border-radius:50%;background:var(--me);box-shadow:0 0 0 3px color-mix(in srgb,var(--me) 30%,transparent);flex:none}
+.hint.top{bottom:auto;top:calc(var(--maptop,170px) + 12px)}
 .hint{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;transform:translateX(-50%);background:var(--navy2);color:#fff;font-size:14px;font-weight:600;padding:10px 14px;border-radius:10px;display:none;max-width:88%;text-align:center;z-index:3;box-shadow:var(--shadow);border-bottom:2px solid var(--gold)}
 /* ---------- gaveta: página do catálogo ---------- */
 #sheet{background:var(--panel);border-radius:16px 16px 0 0;box-shadow:0 -6px 16px -10px rgba(0,0,0,.3);display:flex;flex-direction:column;flex:none;overflow:hidden;border-top:1px solid var(--line)}
@@ -86,7 +87,7 @@ h3{font-size:16px;margin:20px 0 6px;color:var(--ink);font-weight:850;font-stretc
 .search input::-webkit-search-cancel-button{display:none}
 .search .si{position:absolute;left:13px;top:13px;color:var(--mut);pointer-events:none}
 .search input:focus~.si,.search:focus-within .si{color:var(--acc)}
-#qx{position:absolute;right:6px;top:6px;width:36px;height:36px;border:0;background:none;color:var(--mut);display:none;place-items:center;border-radius:8px}
+#qx{position:absolute;right:3px;top:3px;width:40px;height:40px;border:0;background:none;color:var(--mut);display:none;place-items:center;border-radius:8px}
 #qx .i{width:18px;height:18px}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0 0;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
@@ -107,6 +108,7 @@ h3{font-size:16px;margin:20px 0 6px;color:var(--ink);font-weight:850;font-stretc
 .item:hover{background:color-mix(in srgb,var(--chip) 60%,transparent)}
 .item .mid{flex:1;min-width:0}
 .item .n{font-weight:750;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}
+.item .nl{color:inherit;text-decoration:none}.item .nl:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
 .item .l{font-size:13px;color:var(--mut);line-height:1.35;margin-top:3px;overflow-wrap:anywhere;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .rt{display:flex;align-items:center;gap:10px;flex:none}
 .dist{font-size:14px;font-weight:750;color:var(--ink);white-space:nowrap;font-stretch:85%}
@@ -144,6 +146,7 @@ h3{font-size:16px;margin:20px 0 6px;color:var(--ink);font-weight:850;font-stretc
 .pvmore .i{width:16px;height:16px}
 /* botões: um vocabulário só */
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.btns.col{flex-direction:column;align-items:stretch}.btns.col>*,.btns.col>.btn.g,.btns.col>.btn.b{flex:0 0 auto}
 .btn{font-size:14.5px;font-weight:750;padding:0 14px;min-height:46px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;line-height:1.2;transition:background .15s,border-color .15s,color .15s,transform .12s}
 .btn:hover{border-color:var(--mut)}
 .btn:active{transform:scale(.98)}
@@ -183,6 +186,7 @@ ol.steps .mtr i{display:block;height:100%;width:var(--w);background:var(--acc2);
 .stop{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .num{width:30px;height:30px;border-radius:8px;background:var(--acc);color:var(--acc-ink);font-weight:850;display:grid;place-items:center;flex:none;font-size:15px;font-stretch:var(--cond)}
 .stop .mid{flex:1;min-width:0;cursor:pointer}
+.stop.feito .mid{opacity:.55}.stop.feito .num{background:var(--chip);color:var(--mut)}.stop.feito .num .i{width:16px;height:16px}
 .stop .n{font-weight:750;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.stop .l{font-size:13px;color:var(--mut);line-height:1.35;margin-top:2px}
 .mini{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0;color:var(--ink);display:grid;place-items:center}.mini:disabled{opacity:.35}
 .mini .i{width:16px;height:16px}
@@ -202,7 +206,7 @@ footer#bar{display:flex;background:var(--panel);border-top:1px solid var(--line)
 .pin{transform:scale(var(--ps,1))}
 .tint{opacity:.07}
 .clu{display:none}#map.zf .clu{display:block}
-.mk .cm,.mk .pl{opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+.mk .cm,.mk .pl{opacity:0;visibility:hidden}
 #map.zm .mk .cm{opacity:1;visibility:visible}
 #map.zn2 .mk .pl{opacity:1;visibility:visible}
 #map.zn2 .mk.co .pl{opacity:0;visibility:hidden}
@@ -218,7 +222,7 @@ footer#bar{display:flex;background:var(--panel);border-top:1px solid var(--line)
 #map.zn2 g[data-id]:hover .mk .pin{transform:scale(calc(var(--pls,1)*1.08))}
 #map g[data-id]:active .mk .pin{transform:scale(calc(var(--ps,1)*1.2))}
 #map.zn2 .stip,#map .legenda~* .stip{display:none}
-#map .stip{display:none}
+#map .stip,#cmini .stip{display:none}
 #map.zf .m3{display:none}
 #map.zn2.v3 g .zl,#map.zn2.v3 g .zn{display:inline}
 #map .mk text,#map .mk .stip text{stroke:none}
@@ -228,7 +232,7 @@ footer#bar{display:flex;background:var(--panel);border-top:1px solid var(--line)
 #map.zf g.anc .zl{display:inline}
 #map g[data-id] text,#map text.zc{paint-order:stroke;stroke:var(--halo);stroke-width:2px;stroke-linejoin:round}
 #map .legenda{pointer-events:none;font-family:var(--f)}
-#map .legenda .lgs{transform:scale(var(--lgs,1))}
+#map .lgs,#cmini .lgs{transform:scale(var(--lgs,1))}
 #map .legenda .ln{stroke:var(--ink);stroke-width:1.2;fill:none;vector-effect:non-scaling-stroke}
 #map .legenda .pt{fill:var(--acc);stroke:var(--halo);stroke-width:2;vector-effect:non-scaling-stroke}
 #map .legenda .rf{fill:var(--gold-ink);font-weight:850;font-stretch:72%;letter-spacing:.02em}
@@ -240,7 +244,7 @@ footer#bar{display:flex;background:var(--panel);border-top:1px solid var(--line)
 #map.zf .legenda{display:none}
 /* alto contraste (sol forte) */
 [data-hc]{--ink:#000;--mut:#33252a;--line:#7d6a6f;--bg:#fff;--panel:#fff;--panel2:#fff;--corr:#cdbab5;--store:#fff;--acc:#b3003f;--acc2:#16163f;--chip:#ece0dc;--halo:#fff;--glass:#fff;--gold-ink:#5c3d00}
-[data-hc][data-theme=dark]{--acc:#ff7aa8;--acc-ink:#1a0d11;--acc2:#c9c6ff;--ink:#fff;--mut:#e8d8dc;--line:#b49aa1;--bg:#000;--panel:#120a0d;--panel2:#120a0d;--corr:#4d3a40;--store:#1d1216;--halo:#000;--glass:#120a0d;--gold-ink:#ffd25e}
+[data-hc][data-theme=dark]{--chip:#2a1a20;--acc:#ff7aa8;--acc-ink:#1a0d11;--acc2:#c9c6ff;--ink:#fff;--mut:#e8d8dc;--line:#b49aa1;--bg:#000;--panel:#120a0d;--panel2:#120a0d;--corr:#4d3a40;--store:#1d1216;--halo:#000;--glass:#120a0d;--gold-ink:#ffd25e}
 [data-hc] #map g[data-id]>rect:first-child{stroke-width:2.2px!important;stroke:var(--ink)}
 [data-hc] body,[data-hc] .item .l,[data-hc] .loc,[data-hc] .pvbox{font-weight:650}
 [data-hc] #map text{font-weight:900!important;stroke-width:3px}
@@ -278,7 +282,7 @@ footer#bar{display:flex;background:var(--panel);border-top:1px solid var(--line)
 </header>
 <nav id="tabs" aria-label="Prédio e andar" role="tablist"></nav>
 <div id="mapwrap">
-  <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+  <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa do andar"></svg>
   <div class="fabl"><button id="mark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg>Marcar onde estou</button></div>
   <div class="fab">
     <button id="navb" class="on" aria-label="Navegar até a loja (mapa que gira com o celular ou câmera)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button>
@@ -314,9 +318,10 @@ const {BUILD,BORDER,FLOORS,SEGS,SEGCOLOR,esc} = MM;
 const $ = id => document.getElementById(id);
 let STORES = [], G = {}, INFO = {src:"embutido",date:""};
 const st = {g:null,q:"",seg:null,sel:null,me:null,marking:false,gps:null,gpsB:null,gpsMsg:"",auto:false,
-  view:"home",back:"home",sheet:"mid",card:false,fac:null,v3:false,rot:-30,list:[],manual:false,okey:"",more:60};
+  view:"home",back:"home",sheet:"mid",visited:new Set(),card:false,fac:null,v3:false,rot:-30,list:[],manual:false,okey:"",more:60};
 const lsGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } };
 const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+if (window.innerWidth<600 && !/[?&]loja=/.test(location.search)) st.sheet="peek";
 st.me = lsGet("mm_me",null); if(!(st.me&&st.me.x!=null)) st.me=null;
 st.v3 = lsGet("mm_v3",false); st.rot = lsGet("mm_rot",-30); st.list = lsGet("mm_list",[]); st.manual = lsGet("mm_manual",false);
 let match = () => true;
@@ -363,13 +368,16 @@ function ensureOrder(){
   if (!st.list.length) return [];
   if (!st.manual){
     const r=curRef(), key=r.g+"|"+Math.round(r.x)+"|"+Math.round(r.y)+"|"+st.list.slice().sort().join(",");
-    if (st.okey!==key){ const o=MM.orderRoute(G,r,listStores()); st.list=o.map(s=>s.s); st.okey=key; lsSet("mm_list",st.list); }
+    /* paradas já visitadas (nesta visita) vão para o fim; a ordem mais curta vale para as que faltam */
+    if (st.okey!==key+"|"+[...st.visited].join(",")){ const all=listStores(), todo=all.filter(s=>!st.visited.has(s.s)), feito=all.filter(s=>st.visited.has(s.s));
+      const o=MM.orderRoute(G,r,todo).concat(feito); st.list=o.map(s=>s.s); st.okey=key+"|"+[...st.visited].join(","); lsSet("mm_list",st.list); }
   }
   return listStores();
 }
 function planList(){
-  const order=ensureOrder(); let cur=fromPos(); const legs=[];
-  order.forEach((s,i)=>{ legs.push(MM.leg(G,cur,s,i===0?"De onde você está,":`Saindo de <b>${esc(order[i-1].n)}</b>,`)); cur={g:s.g,x:s.door.x,y:s.door.y}; });
+  const order=ensureOrder(), me=fromPos(); let cur=me||curRef(); const legs=[];
+  const first=me?"De onde você está,":`Da entrada do ${BUILD[G[cur.g].b].short},`;
+  order.forEach((s,i)=>{ legs.push(MM.leg(G,cur,s,i===0?first:`Saindo de <b>${esc(order[i-1].n)}</b>,`)); cur={g:s.g,x:s.door.x,y:s.door.y}; });
   return legs;
 }
 function toast(t,ms){ const h=$("hint"); h.textContent=t; h.style.display="block"; clearTimeout(toast.t); if(ms) toast.t=setTimeout(()=>{ if(!st.marking) h.style.display="none"; },ms); }
@@ -398,6 +406,7 @@ function declutter(){
   items.sort((a,b)=>a.pr-b.pr||a.c.top-b.c.top||a.c.left-b.c.left);
   /* a legenda de catálogo vem primeiro: nenhum rótulo cobre a loja escolhida */
   const placed=[], lgd=m.querySelector(".legenda .lgs"); if(lgd) placed.push(lgd.getBoundingClientRect());
+  m.querySelectorAll(".stp .pin").forEach(p=>placed.push(p.getBoundingClientRect())); /* pinos numerados da lista */
   /* botões flutuantes do mapa também ocupam lugar: rótulo embaixo deles some */
   document.querySelectorAll("#mapwrap .fab, #mapwrap .fabl button, #locb").forEach(el=>{ const r=el.getBoundingClientRect(); if(r.width&&r.height) placed.push(r); });
   const hit=a=>placed.some(b=>!(a.right+3<b.left||a.left-3>b.right||a.bottom+2<b.top||a.top-2>b.bottom));
@@ -431,8 +440,14 @@ function draw(){
   const stops={}; ensureOrder().forEach((x,i)=>stops[x.id]=i+1);
   const o={legLeft:($("mapwrap").clientWidth||999)<600, fac:!!fac, filter:filtering()?match:null, sel:st.sel, paths, badges, me:st.me&&st.me.g===st.g?st.me:null, stops:Object.keys(stops).length?stops:null};
   $("map").innerHTML = st.v3 ? MM.draw3d(g,Object.assign(o,{V:V()})) : MM.draw(g,o);
+  $("map").setAttribute("aria-label",`Mapa: ${BUILD[g.b].name}, ${FLOORS[g.f]}${s&&s.g===g.key?`, loja ${s.n} destacada`:""}`);
   try{ lod(pz.vb()); }catch(e){}
   declutter(); /* na hora: o mapa redesenhado nunca aparece com rótulos encavalados */
+}
+/* enquadra as lojas encontradas no andar aberto */
+function fitResults(){
+  const g=G[st.g]; if(!g||st.v3||!filtering()) return; const l=g.stores.filter(match); if(!l.length) return;
+  fitPts(l.map(s=>({x:s.cx,y:s.cy})));
 }
 function fitRoute(){
   const g=G[st.g], pts=[]; let paths=[];
@@ -443,13 +458,18 @@ function fitRoute(){
   if(st.view==="store"&&st.sel!=null&&!st.v3){ const s=STORES[st.sel]; pts.push({x:s.cx,y:s.cy}); }
   const m=fromPos(); if(m&&m.g===st.g) pts.push(st.v3?V().P(m.x,m.y,0):m);
   if(!pts.length||!g) return fit();
-  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; pts.forEach(p=>{ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); });
-  /* reserva a coluna de botões à direita (~72 px) e o botão "Marcar onde estou" embaixo (~64 px) */
-  const W=$("mapwrap").clientWidth||360, H=$("mapwrap").clientHeight||400, kx=W/Math.max(120,W-72), ky=H/Math.max(120,H-64);
-  const pad=50, w=Math.max(160,x1-x0+pad*2)*kx, h=Math.max(120,y1-y0+pad*2)*ky;
-  pz.fit({x:(x0+x1)/2-w/2+w*(kx-1)/(2*kx),y:(y0+y1)/2-h/2+h*(ky-1)/(2*ky),w,h},Infinity); relod();
+  fitPts(pts);
 }
-$("zin").onclick=()=>pz.zoom(1.4); $("zout").onclick=()=>pz.zoom(1/1.4); $("zfit").onclick=fit;
+/* enquadra pontos do mapa fora da área dos controles: botões à direita, "Marcar onde estou" embaixo e o aviso de posição em cima (15) */
+function fitPts(pts){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; pts.forEach(p=>{ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); });
+  /* L e T: margem para as placas de tamanho fixo (entrada, troca de andar) e para o aviso de posição */
+  const W=$("mapwrap").clientWidth||360, H=$("mapwrap").clientHeight||400, R=72, B=64, L=44, T=($("locb").style.display==="flex"?50:0)+30;
+  const uw=Math.max(120,W-R-L), uh=Math.max(120,H-B-T), pad=50, sw=Math.max(160,x1-x0+pad*2), sh=Math.max(120,y1-y0+pad*2);
+  const u=Math.max(sw/uw, sh/uh), cx=(x0+x1)/2, cy=(y0+y1)/2;
+  pz.fit({x:cx-(L+uw/2)*u, y:cy-(T+uh/2)*u, w:W*u, h:H*u},Infinity); relod();
+}
+$("zin").onclick=()=>pz.zoom(1.4); $("zout").onclick=()=>pz.zoom(1/1.4); $("zfit").onclick=()=>{ const g=G[st.g]; if(!g) return; pz.fit(st.v3 ? V().bounds : MM.bounds(g), Infinity); relod(); };
 function setV3(on){
   st.v3=on; lsSet("mm_v3",on); $("v3").classList.toggle("on",on); $("v3").textContent=on?"2D":"3D"; $("mapwrap").classList.toggle("v3",on);
   draw(); if(st.sel!=null&&st.view==="store"){ const s=STORES[st.sel]; centerOn(s.door.x,s.door.y,340); } else fit();
@@ -469,13 +489,15 @@ function renderLoc(){
   const b=$("locb"), m=fromPos();
   if(!m){ b.style.display="none"; return; }
   const g=G[m.g], lane=MM.laneAt(g,m), fl=FLOORS[g.f].split(" ·")[0];
-  b.innerHTML=`<i></i>Você está no ${esc(fl)}${lane?" · "+esc(lane):""}`; b.style.display="flex";
+  const other=G[st.g]&&G[st.g].b!==g.b;
+  b.innerHTML=`<i></i>Você está no ${other?esc(BUILD[g.b].short)+" · ":""}${esc(fl)}${lane?" · "+esc(lane):""}`; b.style.display="flex";
 }
 /* Enter e espaço ativam linhas e controles feitos com div */
 document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches('[role=button][tabindex="0"]')){ e.preventDefault(); e.target.click(); } });
 $("locb").onclick=()=>{ const m=fromPos(); if(!m) return; if(m.g!==st.g) showGroup(m.g,false); centerOn(m.x,m.y,360); };
 function meAtStore(id){ const s=STORES[id]; st.me={g:s.g,x:s.door.x,y:s.door.y,how:"loja"}; saveMe(); refresh(); centerOn(s.door.x,s.door.y); toast("Posição marcada em "+s.n,2500); }
-function setMarking(on){ st.marking=on; $("mark").classList.toggle("on",on); $("mark").innerHTML=on?ic("x")+"Cancelar":ic("pin")+"Marcar onde estou"; if(on){ setSheet("peek"); toast("Toque no corredor onde você está"); } else $("hint").style.display="none"; }
+function setMarking(on){ st.marking=on; $("mark").classList.toggle("on",on); $("mark").innerHTML=on?ic("x")+"Cancelar":ic("pin")+"Marcar onde estou"; $("hint").classList.toggle("top",on);
+  if(on){ setSheet("peek"); toast("Toque no corredor onde você está"); if(!st.v3){ const vb=pz.vb(); if(vb.w>420) pz.center(vb.x+vb.w/2,vb.y+vb.h/2,400); relod(); } } else $("hint").style.display="none"; }
 $("mark").onclick=()=>setMarking(!st.marking);
 function applyHash(){
   const h=location.hash.slice(1); if(!h.startsWith("qr-")) return;
@@ -488,7 +510,7 @@ window.addEventListener("hashchange",applyHash);
 /* ---------- barra inferior e painel ---------- */
 function applySheet(){ $("sheet").className=st.sheet+(st.view==="store"&&st.card?" cm":""); $("sheet").dataset.v=st.view; setAvail(); }
 /* espaço útil da tela abaixo do cabeçalho e das abas, acima da barra inferior (para a gaveta cheia não empurrar a barra para fora) */
-function setAvail(){ const h=document.querySelector("header").offsetHeight+$("tabs").offsetHeight+$("bar").offsetHeight; document.documentElement.style.setProperty("--avail",Math.max(200,window.innerHeight-h)+"px"); }
+function setAvail(){ const h=document.querySelector("header").offsetHeight+$("tabs").offsetHeight+$("bar").offsetHeight; document.documentElement.style.setProperty("--avail",Math.max(200,window.innerHeight-h)+"px"); document.documentElement.style.setProperty("--maptop",$("mapwrap").getBoundingClientRect().top+"px"); }
 function setSheet(s){ st.sheet=s; applySheet(); markBar(); }
 function markBar(){
   const v = st.view==="list" ? "list" : st.view==="me" ? "me" : (st.sheet==="peek" && (st.view==="home"||st.view==="results")) ? "map" : "home";
@@ -497,7 +519,8 @@ function markBar(){
 }
 $("bar").onclick=e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; const v=b.dataset.v; setMarking(false);
   if(v==="map"){ setSheet("peek"); return; }
-  st.sel=null; st.view = v==="home" ? (filtering()?"results":"home") : v; setSheet(st.sheet==="peek"?"mid":st.sheet); refresh(); $("sb").scrollTop=0; if(v==="home") $("q").focus({preventScroll:true}); };
+  st.sel=null; st.view = v==="home" ? (filtering()?"results":"home") : v; setSheet(st.sheet==="peek"?"mid":st.sheet); refresh(); $("sb").scrollTop=0; if(v==="home") $("q").focus({preventScroll:true});
+  if(v==="list"&&st.list.length){ const o=ensureOrder(); if(o.length&&!o.some(s=>s.g===st.g)) showGroup(o[0].g,false); fitRoute(); } };
 /* arrastar a gaveta: para cima abre, para baixo fecha (cartão de loja, rota, painel) */
 function dismiss(){
   if(st.view==="store"){ backFromStore(); return true; }
@@ -548,7 +571,7 @@ function renderFilter(){
 $("chips").onclick=e=>{
   const f=e.target.closest("[data-fac]"); if(f){ goFac(f.dataset.fac); return; }
   const c=e.target.closest("[data-cat]"); if(!c) return;
-  const k=c.dataset.cat; st.seg = st.seg===k ? null : k; st.sel=null; st.fac=null; st.view=filtering()?"results":"home"; st.more=60; if(st.sheet==="peek") setSheet("mid"); refresh(true); $("sb").scrollTop=0;
+  const k=c.dataset.cat; st.seg = st.seg===k ? null : k; st.sel=null; st.fac=null; st.view=filtering()?"results":"home"; st.more=60; if(st.sheet==="peek") setSheet("mid"); refresh(true); fitResults(); $("sb").scrollTop=0;
 };
 $("qx").onclick=()=>{ $("q").value=""; st.q=""; st.sel=null; st.view=filtering()?"results":"home"; refresh(true); };
 /* banheiro / caixa / estacionamento mais perto */
@@ -601,14 +624,14 @@ function openCam(s, fromList){
   const more = () => fromList && idx>=0 && idx<order.length-1;
   const arr=same?null:((MM.leg(G,me,s,"").vert||[]).find(v=>v.g===s.g)||g.entry);
   MM.cam.open({ g, store:s, from: same ? me : arr,
-    move(p,key){ st.me={g:key||g.key,x:p.x,y:p.y,how:"cam"}; saveMe(); },
+    move(p,key,why,store){ if(!why) return; st.me={g:key||g.key,x:p.x,y:p.y,how:why==="qr"?"qr":"loja"}; saveMe(); if(why==="chegou"&&fromList&&store){ st.visited.add(store.s); st.okey=""; } },
     qr(code,gg){ const r=MM.resolveQR(code,G); if(!r||r.g!==gg.key) return null; MM.track("qr",{ponto:code}); return {x:r.x,y:r.y}; },
-    tag(){ return fromList&&idx>=0 ? `Parada ${idx+1}/${order.length}` : ""; },
+    tag(){ return fromList&&idx>=0 ? `Parada ${idx+1} de ${order.length}` : ""; },
     hasNext: more,
     next(){ if(!more()) return null; idx++; const n=order[idx], gg=G[n.g], prev=order[idx-1], sameG=prev.g===n.g;
       return { g:gg, store:n, from: sameG ? {x:prev.door.x,y:prev.door.y} : gg.entry, note: sameG ? "" : `Próxima parada em outro andar/prédio: ${BUILD[n.b].short} · ${FLOORS[n.f].split(" ·")[0]}. Vá até a entrada/escada e siga a seta.` }; },
+    note: same ? "" : `Rota a partir da entrada do ${FLOORS[g.f].split(" ·")[0]} do ${BUILD[g.b].short}. Leia o QR Code de um corredor para começar de onde você está.`,
     close(){ refresh(); } });
-  if (!same) setTimeout(()=>{ const m=document.getElementById("cmsg"); if(m){ m.textContent=`Rota a partir da entrada do ${FLOORS[g.f].split(" ·")[0]} do ${BUILD[g.b].short}. Leia o QR Code de um corredor para começar de onde você está.`; m.style.display="block"; } },300);
 }
 
 $("navb").onclick=()=>{
@@ -631,9 +654,9 @@ const wa = n => { let d=String(n).replace(/\D/g,""); if(d.length<=11) d="55"+d; 
 const ig = v => /^https?:/.test(v) ? v : "https://www.instagram.com/"+String(v).replace(/^@/,"")+"/";
 function itemHTML(s,d){
   const inl=st.list.includes(s.s);
-  return `<div class="item" data-id="${s.id}" role="button" tabindex="0">${refHTML(s)}
-    <div class="mid"><div class="n">${s.dest?'<span class="star" role="img" aria-label="destaque">${ic("star")}</span> ':""}${esc(s.n)}</div><div class="l">${segLine(s)}<span>${esc(FLOORS[s.f].split(" ·")[0])} · ${esc(s.cor)}</span>${s.vaga?'<span class="flag">para alugar</span>':""}${s.promo?'<span class="flag">promoção</span>':""}</div></div>
-    <div class="rt"><span class="dist">${mTxt(d)}</span><button class="add ${inl?"in":""}" data-add="${s.id}" aria-label="${inl?"Remover da lista":"Adicionar à lista"}">${ic(inl?"check":"plus")}</button></div></div>`;
+  return `<div class="item" data-id="${s.id}">${refHTML(s)}
+    <div class="mid"><div class="n">${s.dest?'<span class="star" role="img" aria-label="destaque">${ic("star")}</span> ':""}<a class="nl" href="?loja=${encodeURIComponent(s.s)}">${esc(s.n)}</a></div><div class="l">${segLine(s)}<span>${esc(FLOORS[s.f].split(" ·")[0])} · ${esc(s.cor)}</span>${s.vaga?'<span class="flag">para alugar</span>':""}${s.promo?'<span class="flag">promoção</span>':""}</div></div>
+    <div class="rt"><span class="dist">${mTxt(d)}</span><button class="add ${inl?"in":""}" data-add="${s.id}" aria-label="${inl?"Remover "+esc(s.n)+" da lista":"Adicionar "+esc(s.n)+" à lista"}">${ic(inl?"check":"plus")}</button></div></div>`;
 }
 function foot(){
   const g=G[st.g];
@@ -712,13 +735,13 @@ function viewList(){
   $("sb").innerHTML=`<div class="dsum">${ic("walk")}Total ${mTxt(total)} · ${minTxt(total)}</div>
     <div class="note" style="margin:2px 0 4px">Ordem a partir da ${refLabel()}.${st.manual?" Você mudou a ordem.":""}</div>
     <div class="btns"><button class="btn b" id="lcam">${ic("compass")}Navegar pela lista</button><button class="btn sm" id="lopt">${ic("bolt")}Otimizar rota</button><button class="btn sm" id="lclr">${ic("trash")}Limpar</button></div>`
-    + order.map((s,i)=>`<div class="stop"><span class="num">${i+1}</span><div class="mid" data-id="${s.id}" role="button" tabindex="0"><div class="n">${esc(s.n)}</div><div class="l">${s.num?`Box ${esc(s.num)} · `:""}${esc(FLOORS[s.f].split(" ·")[0])} · ${esc(s.cor)} · <span class="mtr">${mTxt(legs[i].m)}</span>${i?" da anterior":""}</div></div>
+    + order.map((s,i)=>`<div class="stop${st.visited.has(s.s)?" feito":""}"><span class="num">${st.visited.has(s.s)?ic("check"):i+1}</span><div class="mid" data-id="${s.id}" role="button" tabindex="0"><div class="n">${esc(s.n)}</div><div class="l">${s.num?`Box ${esc(s.num)} · `:""}${esc(FLOORS[s.f].split(" ·")[0])} · ${esc(s.cor)} · <span class="mtr">${mTxt(legs[i].m)}</span>${i?" da anterior":""}</div></div>
         <button class="mini" data-mv="${i}|-1" aria-label="Subir" ${i?"":"disabled"}>${ic("up")}</button><button class="mini" data-mv="${i}|1" aria-label="Descer" ${i<n-1?"":"disabled"}>${ic("down")}</button><button class="mini" data-rm="${s.id}" aria-label="Remover">${ic("x")}</button></div>
         <details class="sp"><summary>Como chegar</summary>${stepsHTML(legs[i].steps)}</details>`).join("")
     + (legs[0]&&legs[0].warn?`<div class="warn">${ic("alert")}<span>${legs[0].warn}</span></div>`:"") + `<div class="btns"><button class="btn sm" id="lfit">${ic("map")}Ver no mapa</button></div>`;
   $("lcam").onclick=()=>openCam(order[0],true);
   $("lopt").onclick=()=>{ st.manual=false; lsSet("mm_manual",false); st.okey=""; refresh(); toast("Rota otimizada por andar e corredor",2200); };
-  $("lclr").onclick=()=>{ st.list=[]; st.manual=false; lsSet("mm_list",[]); lsSet("mm_manual",false); st.okey=""; refresh(); };
+  $("lclr").onclick=()=>{ st.list=[]; st.visited.clear(); st.manual=false; lsSet("mm_list",[]); lsSet("mm_manual",false); st.okey=""; refresh(); };
   $("lfit").onclick=()=>{ setSheet("peek"); const f=order.find(s=>s.g===st.g)||order[0]; if(f.g!==st.g) showGroup(f.g,false); fit(); };
 }
 function viewMe(){
@@ -727,7 +750,7 @@ function viewMe(){
   $("sb").innerHTML=`<div class="card">${m?`<div class="dsum">${ic("pin")}${esc(where)}</div><div class="note" style="margin-top:2px">Marcada ${{mapa:"no mapa",qr:"por QR Code",loja:"em uma loja",cam:"pela câmera",entrada:"na entrada"}[m.how]||""}. As rotas e as distâncias saem daqui.</div>`
       :`<div class="warn">${ic("pin")}<span>Você ainda não marcou onde está. Sem isso, as rotas e as distâncias partem da entrada do andar.</span></div>`}
     <h3>Como dizer ao app onde você está</h3>
-    <div class="btns" style="flex-direction:column;align-items:stretch">
+    <div class="btns col">
       <button class="btn g" id="mk">${ic("pin")}Marcar no mapa</button>
       <div class="note" style="margin:0 0 6px"><b>QR Code:</b> aponte a câmera do celular para a etiqueta fixada no corredor. O app abre já com a sua posição.</div>
       <button class="btn" id="gpsb">${ic("gps")}${st.gps?"Atualizar GPS":"Usar o GPS para achar o prédio"}</button>
@@ -738,7 +761,7 @@ function viewMe(){
   const cal=$("cal"); if(cal) cal.onclick=calibrate;
 }
 function gpsInfo(){
-  return `<h3>GPS · precisão ±${Math.round(st.gps.acc)} m</h3>${BORDER.map(k=>{ const B=BUILD[k], d=MM.hav(st.gps.lat,st.gps.lng,B.lat,B.lng); return `<div class="gpsrow"><div class="mid"><div class="n">${B.name}</div><div class="l">${d>1000?(d/1000).toFixed(1)+" km":Math.round(d)+" m"} ${B.cal?"(calibrado)":"(coordenada aproximada)"}</div></div>${B.addr?`<a class="btn sm" href="${gmaps(B.name+", "+B.addr)}" target="_blank" rel="noopener">Rota ${ic("ext")}</a>`:""}</div>`; }).join("")}
+  return `<h3>GPS · precisão ±${Math.round(st.gps.acc)} m</h3>${BORDER.filter(x=>x!=="real").map(k=>{ const B=BUILD[k], d=MM.hav(st.gps.lat,st.gps.lng,B.lat,B.lng); return `<div class="gpsrow"><div class="mid"><div class="n">${B.name}</div><div class="l">${d>1000?(d/1000).toFixed(1)+" km":Math.round(d)+" m"} ${B.cal?"(calibrado)":"(coordenada aproximada)"}</div></div>${B.addr?`<a class="btn sm" href="${gmaps(B.name+", "+B.addr)}" target="_blank" rel="noopener">Rota ${ic("ext")}</a>`:""}</div>`; }).join("")}
     <div class="btns"><button class="btn sm" id="cal">${ic("pin")}Estou na entrada do ${BUILD[G[st.g].b].short}</button></div>
     <div class="note">“Estou na entrada” grava o GPS atual como a posição do prédio aberto no mapa, só neste aparelho. O administrador pode gravar para todos no painel.</div>`;
 }
@@ -752,6 +775,7 @@ function renderSheet(){
   st.view="home"; return viewHome();
 }
 $("sb").onclick=e=>{
+  if(e.target.closest("a.nl")) e.preventDefault(); /* o nome é link (teclado e "abrir em nova aba"), mas no toque abre a ficha aqui */
   const a=e.target.closest("[data-add]"); if(a){ e.stopPropagation(); toggleList(+a.dataset.add); return; }
   const mv=e.target.closest("[data-mv]"); if(mv){ const [i,d]=mv.dataset.mv.split("|").map(Number); moveStop(i,d); return; }
   const rm=e.target.closest("[data-rm]"); if(rm){ const s=STORES[+rm.dataset.rm]; const i=st.list.indexOf(s.s); if(i>=0){ st.list.splice(i,1); st.okey=""; lsSet("mm_list",st.list); } markBar(); draw(); renderSheet(); return; }
@@ -759,7 +783,7 @@ $("sb").onclick=e=>{
   const it=e.target.closest("[data-id]"); if(it) selectStore(+it.dataset.id);
 };
 let qt,tt; $("q").oninput=e=>{ clearTimeout(qt); clearTimeout(tt); const v=e.target.value;
-  qt=setTimeout(()=>{ st.q=v; st.sel=null; st.view=filtering()?"results":"home"; st.more=60; if(st.sheet==="peek") setSheet("mid"); refresh(true); $("sb").scrollTop=0; },160);
+  qt=setTimeout(()=>{ st.q=v; st.sel=null; st.view=filtering()?"results":"home"; st.more=60; if(st.sheet==="peek") setSheet("mid"); refresh(true); fitResults(); $("sb").scrollTop=0; },160);
   tt=setTimeout(()=>{ const t=v.trim(); if(t.length>=2) MM.track("busca",{termo:MM.norm(t),n:STORES.filter(match).length}); },1800); };
 function refresh(jump){
   match = MM.matcher(STORES, st.q, st.seg);
@@ -778,7 +802,7 @@ function startGPS(silent){
   st.gpsMsg="Procurando sua localização…"; if(!silent) refresh(); else toast("Procurando em qual prédio você está…",2500);
   try{ st.watch=navigator.geolocation.watchPosition(p=>{
     st.gps={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
-    let best=null; for(const k of BORDER){ const d=MM.hav(st.gps.lat,st.gps.lng,BUILD[k].lat,BUILD[k].lng); if(!best||d<best.d) best={k,d}; }
+    let best=null; for(const k of BORDER.filter(x=>x!=="real")){ const d=MM.hav(st.gps.lat,st.gps.lng,BUILD[k].lat,BUILD[k].lng); if(!best||d<best.d) best={k,d}; }
     st.gpsB=best; const inside=best.d<120+Math.min(st.gps.acc,80);
     $("gps").classList.add("on");
     st.gpsMsg=inside?`Você está no ${BUILD[best.k].name} (±${Math.round(st.gps.acc)} m).`:`Você está a ${best.d>1000?(best.d/1000).toFixed(1)+" km":Math.round(best.d)+" m"} do ${BUILD[best.k].name}.`;
@@ -874,7 +898,8 @@ let gpsAsked=false;
 function autoGPS(){
   if(gpsAsked) return; gpsAsked=true;
   const go=()=>startGPS(true);
-  try{ if(navigator.permissions&&navigator.permissions.query) navigator.permissions.query({name:"geolocation"}).then(q=>{ if(q.state!=="denied") go(); },go); else go(); }catch(e){ go(); }
+  /* só liga sozinho se a pessoa já autorizou antes; o pedido de permissão vem do botão de GPS ou de "Onde estou" */
+  try{ if(navigator.permissions&&navigator.permissions.query) navigator.permissions.query({name:"geolocation"}).then(q=>{ if(q.state==="granted") go(); },()=>{}); }catch(e){}
 }
 boot({stores:MM.embedded(),layouts:{},src:"embutido",date:window.MM_DATE||""});
 setTimeout(autoGPS,600);

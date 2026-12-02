@@ -397,7 +397,7 @@ MM.meters = (u, g) => Math.max(5, Math.round(u * g.mpu / 5) * 5);
 /* passo a passo dentro de um piso: de `from` até a porta da loja `s` */
 MM.walk = function (g, from, s, label) {
   const r = MM.route(g, from, s.door), steps = [];
-  const arrive = side => `Chegou: <b>${esc(s.n)}</b>${s.num ? ` — loja <b>${esc(s.num)}</b>` : ""}${side ? ", " + side : ""}.`;
+  const arrive = side => `Chegou: <b>${esc(s.n)}</b>${s.num ? ` — box <b>${esc(s.num)}</b>` : ""}${side ? ", " + side : ""}.`;
   if (!r) { steps.push(`${label} vá até a <b>${esc(s.lane.name)}</b>.`); steps.push(arrive("")); return { pts: [from, s.door], steps }; }
   /* trechos curtos (ziguezague da rede desenhada) entram no trecho anterior; a curva é medida pela direção geral de cada trecho */
   const legs = [];
@@ -461,7 +461,7 @@ MM.leg = function (G, from, s, label) {
     steps.push(`Comece pela entrada do <b>${B.name}</b>.`); floorMove("T"); walkIn(g.entry, "Da entrada,");
     warn = "Marque sua posição (botão “Marcar onde estou”, QR Code do corredor ou “Estou nesta loja”) para a rota sair de onde você está.";
   } else if (fg.b !== s.b) {
-    steps.push(`Saia do <b>${MM.BUILD[fg.b].name}</b> e vá ao <b>${B.name}</b> — os prédios do complexo ficam lado a lado.`);
+    steps.push(s.b === "real" || fg.b === "real" ? `Esta loja fica em outro shopping: o <b>${B.name}</b>. Lá, comece pela entrada.` : `Saia do <b>${MM.BUILD[fg.b].name}</b> e vá ao <b>${B.name}</b> — os prédios do complexo ficam lado a lado.`);
     exitTo(fg); m += MM.PEN.building; floorMove("T"); if (s.f !== "T") m += MM.PEN.floor; walkIn(g.entry, "Da entrada,");
   } else if (from.g !== s.g) {
     const ex = MM.vert(fg, from), ar = MM.arrival(g, ex), nm = ex.t ? MM.VN[ex.t] : null;
@@ -621,7 +621,9 @@ MM.draw = function (g, o) {
     if (nm || o.edit) { const fs = Math.max(6.5, Math.min(15, Math.min(sh.w / Math.max(4, (nm || "?").length * 0.62), sh.h * 0.32)));
       h += `<text x="${r1(sh.cx)}" y="${r1(sh.cy + fs * 0.35)}" font-size="${r1(fs)}" font-weight="800" fill="${sh.st ? "var(--ink)" : "var(--mut)"}" text-anchor="middle" pointer-events="none">${esc(nm || (sh.k === "loja" ? "sem loja" : ""))}</text>`; }
   }
-  { const e = g.entry; h += `<g ${o.edit ? 'data-h="entry" style="cursor:move"' : ""}><rect x="${e.x - 44}" y="${e.y - 11}" width="88" height="22" rx="6" fill="var(--acc2)"/><text x="${e.x}" y="${e.y + 3.5}" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">Entrada/Escadas</text></g>`; }
+  /* placa da entrada: no app tem tamanho fixo na tela (legível em qualquer zoom); no painel segue o mapa para poder arrastar */
+  { const e = g.entry; h += o.edit ? `<g data-h="entry" style="cursor:move"><rect x="${e.x - 44}" y="${e.y - 11}" width="88" height="22" rx="6" fill="var(--acc2)"/><text x="${e.x}" y="${e.y + 3.5}" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">Entrada/Escadas</text></g>`
+      : `<g pointer-events="none" transform="translate(${r1(e.x)} ${r1(e.y)})"><g class="lgs"><rect x="-56" y="-12" width="112" height="24" rx="6" fill="var(--acc2)" stroke="var(--halo)" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">Entrada/Escadas</text></g></g>`; }
   /* rótulos numa camada própria, acima de todas as lojas: a caixa da loja vizinha nunca corta a pílula */
   let mks = "";
   for (const s of g.stores) {
@@ -667,11 +669,11 @@ MM.draw = function (g, o) {
   h += routeSvg(paths);
   (o.badges || []).forEach(bd => { h += MM.badgeSvg(bd.x, bd.y, bd.text, !!MM.dark); });
   if (paths.length && (!o.stops || o.fac)) { const l = paths[paths.length - 1], e = l[l.length - 1]; if (e) h += `<circle cx="${r1(e.x)}" cy="${r1(e.y)}" r="6" fill="var(--acc)" stroke="#fff" stroke-width="2" pointer-events="none"/>`; }
-  if (o.stops) for (const s of g.stores) { const n = o.stops[s.id]; if (n) h += `<g transform="translate(${r1(s.door.x)} ${r1(s.door.y)})" pointer-events="none"><g class="pin"><path d="M0 0C-3-8-11-12-11-20a11 11 0 0122 0C11-12 3-8 0 0z" fill="var(--lst)" stroke="#fff" stroke-width="2.4"/><text y="-16.5" font-size="11" font-weight="900" fill="#fff" text-anchor="middle">${n}</text></g></g>`; }
+  if (o.stops) for (const s of g.stores) { const n = o.stops[s.id]; if (n) h += `<g class="stp" transform="translate(${r1(s.door.x)} ${r1(s.door.y)})" pointer-events="none"><g class="pin"><path d="M0 0C-3-8-11-12-11-20a11 11 0 0122 0C11-12 3-8 0 0z" fill="var(--lst)" stroke="#fff" stroke-width="2.4"/><text y="-16.5" font-size="11" font-weight="900" fill="#fff" text-anchor="middle">${n}</text></g></g>`; }
   if (o.me) h += `<g transform="translate(${o.me.x} ${o.me.y})" pointer-events="none"><g class="pin"><circle class="pulse" r="8" fill="var(--me)"/><circle r="9" fill="var(--me)" stroke="#fff" stroke-width="3"/><circle r="3" fill="#fff"/></g></g>`;
   for (const m of (MM.MARCOS[g.key] || [])) { const t = MM.MT[m.t]; if (t) h += `<g ${o.edit ? `data-h="M:${m.id}|m" style="cursor:move"` : 'pointer-events="none"'}><circle cx="${r1(m.x)}" cy="${r1(m.y)}" r="${o.edit ? 13 : 9.5}" fill="var(--panel,#fff)" stroke="${o.selSeg === "M:" + m.id ? "#e65100" : "var(--acc2,#2b2860)"}" stroke-width="${o.selSeg === "M:" + m.id ? 3.2 : 1.8}"/>${MM.mtSvg(m.t, m.x, m.y, 12, "var(--acc2,#2b2860)")}</g>`; }
   if (o.qr) for (const p of o.qr) h += `<g pointer-events="none"><rect x="${p.x - 5}" y="${p.y - 5}" width="10" height="10" rx="2" fill="#111"/><rect x="${p.x - 2.5}" y="${p.y - 2.5}" width="5" height="5" fill="#fff"/></g>`;
-  if (!o.edit && o.sel != null) h += MM.legenda(g, g.stores.find(x => x.id === o.sel), o.legLeft);
+  if (!o.edit && o.sel != null && !o.semLegenda) h += MM.legenda(g, g.stores.find(x => x.id === o.sel), o.legLeft);
   if (o.edit && o.selSeg && o.selSeg.startsWith("S:")) { const sh = (g.shapes || []).find(x => "S:" + x.id === o.selSeg);
     if (sh) sh.pts.forEach(([x, y], i) => { const [x2, y2] = sh.pts[(i + 1) % sh.pts.length];
       h += `<circle class="hd hm" data-h="S:${sh.id}|a${i}" cx="${r1((x + x2) / 2)}" cy="${r1((y + y2) / 2)}" r="5" fill="#fff" stroke="#e65100" stroke-width="2" style="cursor:copy"/>`;
@@ -698,7 +700,8 @@ function hexMix(h, to, t) {
   const n = parseInt(h.slice(1), 16), f = v => Math.round(v + (to - v) * t);
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
-MM.badgeSvg = (x, y, text, D) => { const w = text.length * 5.4 + 16; return `<g pointer-events="none"><rect x="${r1(x - w / 2)}" y="${r1(y - 22)}" width="${r1(w)}" height="16" rx="8" fill="${D ? "#ffc933" : "#2b2860"}" stroke="${D ? "#14132e" : "#fff"}" stroke-width="1.5"/><text x="${r1(x)}" y="${r1(y - 10.5)}" font-size="9" font-weight="800" fill="${D ? "#16163f" : "#fff"}" text-anchor="middle">${esc(text)}</text><circle cx="${r1(x)}" cy="${r1(y)}" r="3" fill="${D ? "#ffc933" : "#2b2860"}"/></g>`; };
+/* selo de troca de andar: tamanho fixo na tela (--lgs) e acima da placa da entrada, para os dois nunca se cobrirem */
+MM.badgeSvg = (x, y, text, D) => { const w = text.length * 7.2 + 20; return `<g pointer-events="none" transform="translate(${r1(x)} ${r1(y)})"><g class="lgs"><rect x="${r1(-w / 2)}" y="-46" width="${r1(w)}" height="22" rx="11" fill="${D ? "#ffc933" : "#2b2860"}" stroke="${D ? "#14132e" : "#fff"}" stroke-width="1.5"/><path d="M0 -24V-6" stroke="${D ? "#ffc933" : "#2b2860"}" stroke-width="1.5"/><text y="-30.5" font-size="12" font-weight="800" fill="${D ? "#16163f" : "#fff"}" text-anchor="middle">${esc(text)}</text><circle r="4" fill="${D ? "#ffc933" : "#2b2860"}" stroke="#fff" stroke-width="1.5"/></g></g>`; };
 MM.draw3d = function (g, o) {
   o = o || {}; const V = o.V, P = V.P, pt = p => r1(p.x) + "," + r1(p.y);
   const paths = o.paths || (o.path ? [o.path] : []);
