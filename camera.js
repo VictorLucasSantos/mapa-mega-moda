@@ -24,7 +24,8 @@ const CSS = `
 #cam .cbot button{flex:1;font:inherit;font-size:13px;font-weight:800;padding:12px 6px;min-height:46px;border-radius:12px;border:0;background:var(--panel,#fff);color:var(--ink,#17163a);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
 #cam .cbot button:disabled{opacity:.45;cursor:default}
 #cam .cbot button:focus-visible{outline:2px solid var(--gold,#ffc233);outline-offset:2px}
-#cam .cbot #cnext{flex:1.6;background:var(--acc,#cc3366);color:var(--acc-ink,#fff)}#cam .cbot #cclose{flex:0 0 46px;margin-left:8px}
+#cam .cbot #cnext{flex:1.6;background:var(--acc,#cc3366);color:var(--acc-ink,#fff)}#cam #cclose{position:absolute;top:8px;right:8px;width:44px;height:44px;min-height:44px;padding:0;border-radius:10px;border:0;background:var(--panel,#fff);color:var(--ink,#17163a);display:grid;place-items:center;cursor:pointer;z-index:4}
+#cam .ctop{padding-right:60px}
 #cam.done #carrow{display:none}
 #cam .ctop,#cam .cbot,#cmsg{z-index:3}
 #ccone{display:none;position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;z-index:2;pointer-events:none;transition:transform .15s linear}
@@ -44,13 +45,14 @@ function ui() {
   el.innerHTML = `<video playsinline autoplay muted></video>
     <div class="ctop"><div id="cins" aria-live="polite"></div><div id="csub"></div><div id="cbar"><i></i></div></div>
     <svg id="carrow" viewBox="-50 -50 100 100"><path d="M0 -44 L28 0 H11 V42 H-11 V0 H-28 Z"/></svg>
-    <svg id="cmini" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="cmini" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"></svg>
     <svg id="ccone" viewBox="-50 -50 100 100"><path d="M0 0 L-24 -46 A52 52 0 0 1 24 -46 Z"/></svg><div id="cdot"></div><div id="cmsg" aria-live="polite"></div>
-    <div class="cbot"><button id="cprev">${ci("prev")}Voltar</button><button id="cmode"></button><button id="calign">${ci("compass")}Alinhar</button><button id="cnext"></button><button id="cclose" aria-label="Fechar">${ci("x")}</button></div>`;
+    <div class="cbot"><button id="cprev">${ci("prev")}Voltar</button><button id="cmode"></button><button id="calign">${ci("compass")}Alinhar</button><button id="cnext"></button></div>`;
+  el.querySelector(".ctop").insertAdjacentHTML("beforeend", `<button id="cclose" aria-label="Fechar">${ci("x")}</button>`);
   el.setAttribute("tabindex", "-1");
   el.addEventListener("keydown", e => {
     if (e.key === "Escape") { e.preventDefault(); close(); return; }
-    if (e.key === "Tab") { const b = [...el.querySelectorAll(".cbot button")].filter(x => !x.disabled && x.offsetParent); if (!b.length) return;
+    if (e.key === "Tab") { const b = [...el.querySelectorAll("#cam button")].filter(x => !x.disabled && x.offsetParent); if (!b.length) return;
       const i = b.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? b.length - 1 : i - 1) : (i < 0 || i >= b.length - 1 ? 0 : i + 1); e.preventDefault(); b[n].focus(); }
   });
   document.body.appendChild(el);
@@ -206,7 +208,7 @@ function paint() {
   if (S.done) { $("cmsg").style.display = "none"; $("cins").innerHTML = (tag ? tag + " · " : "") + S.arrive; $("csub").textContent = more ? "Toque em “Seguir” para ir à próxima loja da lista." : "Procure a fachada da loja."; $("cbar").firstChild.style.width = "100%"; return mini(); }
   const l = S.legs[S.i];
   if (!l) { S.done = true; S.cb.move && S.cb.move(S.store.door, S.g.key, "chegou", S.store); return paint(); } /* já na porta: conta como chegada */
-  $("cins").innerHTML = `${tag ? tag + " · " : ""}trecho ${S.i + 1} de ${S.legs.length} · Siga ${l.lane ? "pela" : "por"} <b>${esc(l.name || "este corredor")}</b>`;
+  $("cins").innerHTML = `${tag ? tag + " · " : ""}trecho ${S.i + 1} de ${S.legs.length} · Siga ${l.lane ? "pela" : /^corredor|^passarela|^escada|^hall/i.test(l.name || "") ? "pelo" : "por"} <b>${esc(l.name || "este corredor")}</b>`;
   paintArrow(); paintProgress();
   if (S.north == null && !(S.noteUntil > Date.now())) note(S.compass === false ? "Sem bússola: use o texto e o botão “Próximo” a cada esquina." : S.mapMode ? "Comece a andar pelo corredor, no sentido da linha azul: o mapa se alinha sozinho. Ou aponte o celular ao longo do corredor e toque em Alinhar." : "Aponte a câmera ao longo do corredor, no sentido da linha azul do mapinha, e toque em Alinhar.");
 }

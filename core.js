@@ -105,10 +105,10 @@ MM.load = async function () {
         ]);
         if (a && a.length) { stores = a.map(MM.rowToStore); src = "online"; }
         if (b) { layouts = {}; b.forEach(r => layouts[r.chave] = r.dados); }
-        try { localStorage.setItem("mm_cache", JSON.stringify({ stores, layouts })); }
-        catch (e) { try { localStorage.setItem("mm_cache", JSON.stringify({ stores, layouts: {} })); } catch (e2) {} }
+        try { localStorage.setItem("mm_cache", JSON.stringify({ v: 2, stores, layouts })); }
+        catch (e) { try { localStorage.setItem("mm_cache", JSON.stringify({ v: 2, stores, layouts: {} })); } catch (e2) {} }
       } catch (e) {
-        try { const c = JSON.parse(localStorage.getItem("mm_cache") || "null"); if (c && c.stores) { stores = c.stores; layouts = c.layouts || {}; src = "offline"; } } catch (e2) {}
+        try { const c = JSON.parse(localStorage.getItem("mm_cache") || "null"); if (c && c.stores && c.v === 2) { stores = c.stores; layouts = c.layouts || {}; src = "offline"; } } catch (e2) {}
       }
     } else {
       try { const r = await fetch("lojas.json", { cache: "no-store" }); if (r.ok) { const j = await r.json(); if (j.lojas && j.lojas.length) { stores = j.lojas.map(x => ({ n: x.n, s: x.s, c: x.c || [], l: x.l })); date = j.data || date; src = "lojas.json"; } } } catch (e) {}
@@ -139,12 +139,14 @@ MM.mk = function (o, i) {
   return { id: i, n: o.n, s: o.s, cats, loc: l, f, cor, num, ord, b, g: b + "|" + f, prim, icon: o.vaga ? "🔑" : MM.iconOf(prim), ik: o.vaga ? "_vaga" : prim,
     desc: o.desc || "", prod: o.prod || "", whats: o.whats || "", insta: o.insta || "", promo: o.promo || "", dest: !!o.dest,
     vaga: !!o.vaga, locacao: o.locacao || "",
-    key: norm([o.n, cats.join(" "), cor, num, o.prod, o.desc, o.promo, o.vaga ? "vaga vago box disponivel alugar aluguel locacao" : ""].join(" ")) };
+    key: norm([o.n, cats.join(" "), cor, num, MM.refKey(cor, num), o.prod, o.desc, o.promo, o.vaga ? "vaga vago box disponivel alugar aluguel locacao" : ""].join(" ")) };
 };
 /* ---------- busca tolerante a erros de digitação (Fuse.js) ---------- */
 const VOC = (() => { /* palavras-chave dos sinônimos → segmento (corrige "biquine", "legin", "sandalía"…) */
   const m = new Map();
   MM.SYN.forEach(([re, cat]) => re.source.split("|").forEach(w => { w = w.replace(/[^a-z ]/g, "").trim(); if (w.length >= 3) m.set(w, cat); }));
+  /* nomes dos tipos de loja e suas palavras ("jeans", "praia", "intima"…) também corrigem erro de digitação */
+  MM.SEGS.forEach(([c]) => { const n = norm(c); m.set(n, c); n.split(/\s+/).forEach(w => { if (w.length >= 4 && w !== "moda") m.set(w, c); }); });
   return m;
 })();
 let FZ = { S: null };
@@ -156,16 +158,23 @@ function fuzzyIndex(stores) {
     voc: new W.Fuse([...VOC.keys()].map(w => ({ w })), Object.assign({ keys: ["w"] }, opt)) };
   return FZ;
 }
+/* distância de edição (Damerau–Levenshtein simples) entre duas palavras curtas */
+MM.lev = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i].concat(Array(n).fill(0))); for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[m][n]; };
 /* ids das lojas que casam, de forma aproximada, com TODAS as palavras da busca */
-function fuzzyIds(stores, toks) {
+function fuzzyIds(stores, toks, soTipo) { /* soTipo: já há resultado exato; só acrescenta tipos de loja com 1 letra de diferença */
   const F = fuzzyIndex(stores); if (!F.main) return null;
   let acc = null;
   for (const t of toks) {
     const set = new Set();
     if (t.length < 3) stores.forEach(s => { if (s.key.includes(t)) set.add(s.id); });
     else {
-      F.main.search(t).forEach(r => set.add(r.item.id));
-      F.voc.search(t).slice(0, 3).forEach(r => { const cat = VOC.get(r.item.w); stores.forEach(s => { if (s.cats.includes(cat)) set.add(s.id); }); });
+      if (!soTipo) F.main.search(t).forEach(r => set.add(r.item.id));
+      /* vocabulário de tipos e sinônimos: até 1 letra de diferença (2 em palavras longas); o Fuse falha em palavras curtas com letra faltando ("jens") */
+      const cats = new Set(); if (!soTipo) F.voc.search(t).slice(0, 3).forEach(r => cats.add(VOC.get(r.item.w)));
+      const lim = t.length >= 7 ? 2 : 1; for (const [w, c] of VOC) if (Math.abs(w.length - t.length) <= lim && MM.lev(w, t) <= lim) cats.add(c);
+      cats.forEach(cat => stores.forEach(s => { if (s.cats.includes(cat)) set.add(s.id); }));
     }
     acc = acc ? new Set([...acc].filter(x => set.has(x))) : set;
     if (!acc.size) break;
@@ -179,12 +188,13 @@ MM.matcher = function (stores, q, seg) {
   const syn = q ? MM.SYN.filter(([re]) => re.test(q)).map(x => x[1]) : [];
   const exact = s => toks.every(t => s.key.includes(t)) || syn.some(c => s.cats.includes(c));
   let fz = null;
-  if (q && !corMode && !stores.some(exact)) fz = fuzzyIds(stores, toks); /* só entra quando a busca exata não acha nada */
+  const nEx = q ? stores.filter(exact).length : 0;
+  if (q && !corMode && nEx < 5) fz = fuzzyIds(stores, toks, nEx > 0); /* nada exato: busca aproximada completa; pouco exato: só tipos de loja parecidos */
   const f = function (s) {
     if (seg && !s.cats.includes(seg)) return false;
     if (!q) return true;
     if (corMode) return norm(s.cor) === q;
-    return fz ? fz.has(s.id) : exact(s);
+    return fz ? (fz.has(s.id) || exact(s)) : exact(s);
   };
   f.fuzzy = !!(fz && fz.size);
   return f;
@@ -413,7 +423,7 @@ MM.walk = function (g, from, s, label) {
     if (i === 0) steps.push(`${label} siga ${via(l)} por ~${m} m.`);
     else { const p = legs[i - 1], a = p.d1, b = l.d0; let turn = "";
       if (a && b) { const cr = a[0] * b[1] - a[1] * b[0], dt = a[0] * b[0] + a[1] * b[1]; if (dt < 0.82) turn = (cr > 0 ? "Vire " + (dt < -0.5 ? "bem " : "") + "à direita" : "Vire " + (dt < -0.5 ? "bem " : "") + "à esquerda"); }
-      if (l.seg.kind === "lane") steps.push(`${turn ? turn + " e entre" : "Entre"} na <b>${esc(l.seg.name)}</b> e ande ~${m} m.`);
+      if (l.seg.kind === "lane") steps.push(`${turn ? turn + ", entre" : "Entre"} na <b>${esc(l.seg.name)}</b> e ande ~${m} m.`);
       else steps.push(turn ? `${turn} e siga ${via(l)} por ~${m} m.` : `Continue ${via(l)} por ~${m} m.`); }
   });
   if (!legs.length) steps.push(`${label} a loja está a poucos passos, na <b>${esc(s.lane.name)}</b>.`);
@@ -585,11 +595,13 @@ function routeSvg(paths) {
 MM.corAbbr = c => { c = String(c || ""); const r = /^Rua\s*0?(\d+)/i.exec(c); if (r) return "R" + r[1].padStart(2, "0");
   const w = c.split(/\s+/).filter(x => x && !/^(da|do|dos|das|de|e)$/i.test(x));
   return w.length > 1 ? w.map(x => x[0]).join("").toUpperCase().slice(0, 3) : c.toUpperCase().slice(0, 4); };
+/* REF para a busca: "VM 89" e "VM89", para casar com o que a pessoa vê no app */
+MM.refKey = (cor, num) => { const n = String(num || "").split(/[\/,;]/)[0].trim(); if (!n) return ""; const r = MM.corAbbr(cor) + " " + n; return r + " " + r.replace(/\s/g, ""); };
 MM.refOf = s => { const n = String(s.num || "").split(/[\/,;]/)[0].trim(); return n ? MM.corAbbr(s.cor) + " " + n : "S/Nº"; };
-MM.legenda = function (g, s, toLeft) {
+MM.legenda = function (g, s, toLeft, upForce) {
   if (!s) return "";
   const b = MM.bounds(g), nm = s.n.length > 26 ? s.n.slice(0, 25) + "…" : s.n, rf = s.num ? MM.refOf(s) : s.cor.toUpperCase();
-  const W = Math.max(nm.length * 8.6, rf.length * 8) + 8, left = toLeft != null ? toLeft : s.cx > b.x + b.w * 0.62, up = s.cy - b.y > b.h * 0.4, dx = left ? -1 : 1;
+  const W = Math.max(nm.length * 8.6, rf.length * 8) + 8, left = toLeft != null ? toLeft : s.cx > b.x + b.w * 0.62, up = upForce != null ? upForce : s.cy - b.y > b.h * 0.4, dx = left ? -1 : 1;
   const ex = dx * 30, ey = up ? -40 : 40, x2 = ex + dx * W, tx = (left ? x2 : ex) + 2;
   /* desenhada em px de tela: o grupo interno é escalado por --lgs (1 / pixels por unidade), então a legenda não encolhe com o zoom */
   return `<g class="legenda" aria-hidden="true" transform="translate(${r1(s.cx)} ${r1(s.cy)})"><g class="lgs"><path class="ln" d="M0 0L${ex} ${ey}H${r1(x2)}"/><circle class="pt" r="4.5"/>` +
@@ -654,8 +666,6 @@ MM.draw = function (g, o) {
     h += `</g>`;
   }
   h += mks;
-  /* placa da entrada em tamanho fixo de tela, acima dos rótulos das lojas */
-  if (!o.edit) { const EX = g.entry.x, EY = g.entry.y; h += `<g class="ent" pointer-events="none" transform="translate(${r1(EX)} ${r1(EY)})"><g class="lgs"><rect x="-56" y="-12" width="112" height="24" rx="6" fill="var(--ent-bg,#2b2860)" stroke="var(--halo)" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="var(--ent-ink,#fff)" text-anchor="middle">Entrada/Escadas</text></g></g>`; }
   { const by = {}; for (const s of g.stores) if (!o.filter || o.filter(s)) (by[s.cor] || (by[s.cor] = [])).push(s);
     for (const k in by) { const l = by[k], cx = l.reduce((a, s) => a + s.cx, 0) / l.length, cy = l.reduce((a, s) => a + s.cy, 0) / l.length, cnt = {};
       l.forEach(s => cnt[s.prim] = (cnt[s.prim] || 0) + 1); const dom = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], col = MM.SEGCOLOR[dom] || "#777";
@@ -671,8 +681,10 @@ MM.draw = function (g, o) {
   { const seen = {}; (o.badges || []).forEach(bd => { const kk = Math.round(bd.x / 20) + "," + Math.round(bd.y / 20), k = seen[kk] = (seen[kk] == null ? 0 : seen[kk] + 1); h += MM.badgeSvg(bd.x, bd.y, bd.text, !!MM.dark, Math.hypot(bd.x - g.entry.x, bd.y - g.entry.y) < 40, bd.dir, k); }); }
   if (paths.length && (!o.stops || o.fac)) { const l = paths[paths.length - 1], e = l[l.length - 1]; if (e) h += `<circle cx="${r1(e.x)}" cy="${r1(e.y)}" r="6" fill="var(--acc)" stroke="#fff" stroke-width="2" pointer-events="none"/>`; }
   if (o.feitos) for (const s of g.stores) if (o.feitos.includes(s.id)) h += `<g class="stp feito" transform="translate(${r1(s.door.x)} ${r1(s.door.y)})" pointer-events="none"><g class="pin"><path d="M0 0C-3-8-11-12-11-20a11 11 0 0122 0C11-12 3-8 0 0z" fill="var(--chip,#eeedf6)" stroke="var(--mut,#58567c)" stroke-width="1.6"/><path d="M-4.5 -20l3 3 6-6" fill="none" stroke="var(--mut,#58567c)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
-  if (o.stops) for (const s of g.stores) { const n = o.stops[s.id]; if (n) h += `<g class="stp" transform="translate(${r1(s.door.x)} ${r1(s.door.y)})" pointer-events="none"><g class="pin"><path d="M0 0C-3-8-11-12-11-20a11 11 0 0122 0C11-12 3-8 0 0z" fill="var(--lst)" stroke="#fff" stroke-width="2.4"/><text y="-16.5" font-size="11" font-weight="900" fill="#fff" text-anchor="middle">${n}</text></g></g>`; }
+  if (o.stops) for (const s of g.stores) { const n = o.stops[s.id]; if (n) h += `<g class="stp" transform="translate(${r1(s.door.x)} ${r1(s.door.y)})" pointer-events="none"><g class="pin"><path d="M0 0C-3-8-11-12-11-20a11 11 0 0122 0C11-12 3-8 0 0z" fill="var(--lst)" stroke="#fff" stroke-width="2.4"/><text y="-16.5" font-size="11" font-weight="900" fill="var(--lst-ink,#fff)" text-anchor="middle">${n}</text></g></g>`; }
   if (o.me) h += `<g transform="translate(${o.me.x} ${o.me.y})" pointer-events="none"><g class="pin"><circle class="pulse" r="8" fill="var(--me)"/><circle r="9" fill="var(--me)" stroke="#fff" stroke-width="3"/><circle r="3" fill="#fff"/></g></g>`;
+  /* placa da entrada em tamanho fixo de tela, acima dos rótulos das lojas e da rota */
+  if (!o.edit) { const EX = g.entry.x, EY = g.entry.y; h += `<g class="ent" data-x="${r1(EX)}" data-y="${r1(EY)}" pointer-events="none" transform="translate(${r1(EX)} ${r1(EY)})"><g class="lgs"><rect x="-56" y="-12" width="112" height="24" rx="6" fill="var(--ent-bg,#2b2860)" stroke="var(--halo)" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="var(--ent-ink,#fff)" text-anchor="middle">Entrada/Escadas</text></g></g>`; }
   for (const m of (MM.MARCOS[g.key] || [])) { const t = MM.MT[m.t]; if (t) h += `<g ${o.edit ? `data-h="M:${m.id}|m" style="cursor:move"` : 'pointer-events="none"'}><circle cx="${r1(m.x)}" cy="${r1(m.y)}" r="${o.edit ? 13 : 9.5}" fill="var(--panel,#fff)" stroke="${o.selSeg === "M:" + m.id ? "#e65100" : "var(--acc2,#2b2860)"}" stroke-width="${o.selSeg === "M:" + m.id ? 3.2 : 1.8}"/>${MM.mtSvg(m.t, m.x, m.y, 12, "var(--acc2,#2b2860)")}</g>`; }
   if (o.qr) for (const p of o.qr) h += `<g pointer-events="none"><rect x="${p.x - 5}" y="${p.y - 5}" width="10" height="10" rx="2" fill="#111"/><rect x="${p.x - 2.5}" y="${p.y - 2.5}" width="5" height="5" fill="#fff"/></g>`;
   if (!o.edit && o.sel != null && !o.semLegenda) h += MM.legenda(g, g.stores.find(x => x.id === o.sel), o.legLeft);
@@ -751,7 +763,7 @@ MM.draw3d = function (g, o) {
   }
   for (const L of g.lanes) {
     const s = L.seg, len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) || 1, ux = (s.x2 - s.x1) / len, uy = (s.y2 - s.y1) / len;
-    const lab = (t, anchor) => { const p = P(s.x1 + ux * t, s.y1 + uy * t, 0.4); return `<text x="${r1(p.x)}" y="${r1(p.y + 2.5)}" font-size="7.5" font-weight="800" fill="${D ? "#c9c6ff" : "#2b2860"}" text-anchor="${anchor}" pointer-events="none"${halo}>${esc(L.name)}</text>`; };
+    const lab = (t, anchor) => { const p = P(s.x1 + ux * t, s.y1 + uy * t, 0.4); return `<text class="cor3" x="${r1(p.x)}" y="${r1(p.y + 2.5)}" font-size="7.5" font-weight="800" fill="${D ? "#c9c6ff" : "#2b2860"}" text-anchor="${anchor}" pointer-events="none"${halo}>${esc(L.name)}</text>`; };
     h += lab(10, "start"); if (len > 260) h += lab(len - 10, "end");
   }
   if (!g.hasArea) for (const s of g.segs) {
@@ -779,12 +791,13 @@ MM.draw3d = function (g, o) {
   for (const m of (MM.MARCOS[g.key] || [])) { const t = MM.MT[m.t]; if (!t) continue; const p = P(m.x, m.y, 3); h += `<g pointer-events="none"><circle cx="${r1(p.x)}" cy="${r1(p.y)}" r="9.5" fill="${D ? "#232250" : "#fff"}" stroke="${D ? "#8f89ff" : "#2b2860"}" stroke-width="1.8"/>${MM.mtSvg(m.t, p.x, p.y, 12, D ? "#c9c6ff" : "#2b2860")}</g>`; }
   const lift = paths.map(pa => (pa || []).map(p => P(p.x, p.y, 1.5)));
   lift.forEach(pa => { if (pa.length < 2) return; const pts = pa.map(pt).join(" "); h += `<polyline points="${pts}" fill="none" stroke="${D ? "#14132e" : "#fff"}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/><polyline class="route" points="${pts}" fill="none" stroke="var(--me)" stroke-width="4" stroke-dasharray="8 4" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`; });
-  const pin = (p, fill, label) => `<g pointer-events="none"><line x1="${r1(p.x)}" y1="${r1(p.y)}" x2="${r1(p.x)}" y2="${r1(p.y - 15)}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><circle cx="${r1(p.x)}" cy="${r1(p.y - 20)}" r="8.5" fill="${fill}" stroke="#fff" stroke-width="2.2"/>${label != null ? `<text x="${r1(p.x)}" y="${r1(p.y - 16.8)}" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle">${label}</text>` : ""}</g>`;
-  { const ep = P(g.entry.x, g.entry.y, 6), EX = ep.x, EY = ep.y; h += `<g class="ent" pointer-events="none" transform="translate(${r1(EX)} ${r1(EY)})"><g class="lgs"><rect x="-56" y="-12" width="112" height="24" rx="6" fill="var(--ent-bg,#2b2860)" stroke="var(--halo)" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="var(--ent-ink,#fff)" text-anchor="middle">Entrada/Escadas</text></g></g>`; }
+  const pin = (p, fill, label) => `<g pointer-events="none" style="--pin-ink:${fill === "var(--lst)" ? "var(--lst-ink,#fff)" : "#fff"}"><line x1="${r1(p.x)}" y1="${r1(p.y)}" x2="${r1(p.x)}" y2="${r1(p.y - 15)}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><circle cx="${r1(p.x)}" cy="${r1(p.y - 20)}" r="8.5" fill="${fill}" stroke="#fff" stroke-width="2.2"/>${label != null ? `<text x="${r1(p.x)}" y="${r1(p.y - 16.8)}" font-size="9.5" font-weight="800" fill="var(--pin-ink,#fff)" text-anchor="middle">${label}</text>` : ""}</g>`;
   { const seen = {}; (o.badges || []).forEach(bd => { const p = P(bd.x, bd.y, 0), kk = Math.round(bd.x / 20) + "," + Math.round(bd.y / 20), k = seen[kk] = (seen[kk] == null ? 0 : seen[kk] + 1); h += MM.badgeSvg(p.x, p.y, bd.text, D, Math.hypot(bd.x - g.entry.x, bd.y - g.entry.y) < 40, bd.dir, k); }); }
   if (o.feitos) for (const s of g.stores) if (o.feitos.includes(s.id)) h += pin(P(s.door.x, s.door.y, 0), "var(--mut)", null);
   if (o.stops) { for (const s of g.stores) { const n = o.stops[s.id]; if (n) h += pin(P(s.door.x, s.door.y, 0), "var(--lst)", n); } }
   if (paths.length && (!o.stops || o.fac)) { const l = paths[paths.length - 1], e = l[l.length - 1]; if (e) h += pin(P(e.x, e.y, 0), "var(--acc)", null); }
+  { const ep = P(g.entry.x, g.entry.y, 6), EX = ep.x, EY = ep.y; h += `<g class="ent" data-x="${r1(EX)}" data-y="${r1(EY)}" pointer-events="none" transform="translate(${r1(EX)} ${r1(EY)})"><g class="lgs"><rect x="-56" y="-12" width="112" height="24" rx="6" fill="var(--ent-bg,#2b2860)" stroke="var(--halo)" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="var(--ent-ink,#fff)" text-anchor="middle">Entrada/Escadas</text></g></g>`; }
+  if (o.sel != null) { const s = g.stores.find(x => x.id === o.sel); if (s && tops[s.id]) h += MM.legenda(g, Object.assign({}, s, { cx: tops[s.id].x, cy: tops[s.id].y }), o.legLeft, true); }
   if (o.me) { const p = P(o.me.x, o.me.y, 0); h += `<ellipse class="pulse3" cx="${r1(p.x)}" cy="${r1(p.y)}" rx="13" ry="${r1(13 * V.K)}" fill="var(--me)" opacity=".28" pointer-events="none"/>` + pin(p, "var(--me)", null); }
   return h;
 };
