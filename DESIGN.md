@@ -23,7 +23,7 @@ colors:
   ok: "#0b7a3b"
   warn-bg: "#fff4d6"
   warn-line: "#e4b73a"
-  whatsapp: "#128a45"
+  whatsapp: "#0f8241"
   soon: "#b45309"
   closed: "#b4232b"
   night: "#0f0f26"
