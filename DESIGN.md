@@ -376,7 +376,7 @@ Gaveta compacta no celular: "Passo 2 de 5", barra segmentada, texto de 17px e um
 O QR é sempre preto sobre branco, nos três temas, com margem de 4 módulos. Acima da versão 15 o app não desenha o código e oferece só o link.
 
 ### Onde parei
-Pino `--acc2` abaixo do ponto, com ícone de carro em traço; não usa rosa, porque não é seleção nem ação.
+Pino `--acc2` abaixo do ponto, com ícone de carro em traço; não usa rosa, porque não é seleção nem ação. Na tela inicial há uma linha de atalho (fio de 1px, ícone em `--acc2`): "Guardar onde parei" ou, com a vaga guardada, "Voltar para onde parei". Com a gaveta recolhida, o botão "Onde parei" da faixa faz o mesmo.
 
 ### Divergências conhecidas (não são padrão)
 O build ainda carrega elementos que este sistema não adota: os rótulos de loja no zoom próximo são todos a mesma pílula com sombra; as amostras de segmento no índice, na ficha e na cartela são quadradinhos em vez de tiras; a tabela de ícones de segmento e de marcos ainda guarda emoji para o painel e campos antigos. Superfícies novas seguem as regras acima, não esses elementos.
