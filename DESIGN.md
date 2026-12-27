@@ -369,6 +369,15 @@ Desenhados em tamanho fixo de tela (classe `.lgs`, escala `--lgs` = 1 ÷ pixels 
 ### Passos medidos
 Lista numerada com número condensado e tabular em muted, texto 14.5px e, sob cada passo com distância, uma barra de 4px cujo comprimento é proporcional aos metros do trecho (preenchimento marinho sobre trilho chip). Fios de 1px entre passos.
 
+### Um passo por vez
+Gaveta compacta no celular: "Passo 2 de 5", barra segmentada, texto de 17px e uma ação primária ("Próximo passo", e "Cheguei" no último). No mapa, o trecho do passo é uma linha azul cheia (`--me`) com ponta de seta; o resto da rota cai a 50%. No computador, a própria lista de passos é clicável e o passo ativo ganha fundo `--chip`.
+
+### Compartilhar com QR Code
+O QR é sempre preto sobre branco, nos três temas, com margem de 4 módulos. Acima da versão 15 o app não desenha o código e oferece só o link.
+
+### Onde parei
+Pino `--acc2` abaixo do ponto, com ícone de carro em traço; não usa rosa, porque não é seleção nem ação.
+
 ### Divergências conhecidas (não são padrão)
 O build ainda carrega elementos que este sistema não adota: os rótulos de loja no zoom próximo são todos a mesma pílula com sombra; as amostras de segmento no índice, na ficha e na cartela são quadradinhos em vez de tiras; a tabela de ícones de segmento e de marcos ainda guarda emoji para o painel e campos antigos. Superfícies novas seguem as regras acima, não esses elementos.
 

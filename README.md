@@ -66,3 +66,10 @@ Sem preencher o `config.js` o app funciona em modo estático (dados embutidos, s
 - Identidade visual do Mega Moda (azul-marinho, rosa e dourado, Roboto), tema claro/escuro (segue o sistema; botão no topo), ícones em SVG e textos sem corte. O ícone da marca é carregado de megamoda.com.br; se estiver fora do ar, aparece o selo "44".
 - Marcos de referência (banheiro, escada rolante, elevador, entrada, informações, alimentação, caixa eletrônico): no painel, aba Planta → "Marcos de referência". Salvos na hora e exibidos em 2D e 3D.
 - Painel, aba Lojas: botão "Carregar lojas de exemplo da Região da 44" (não altera lojas já existentes).
+
+### Dezembro de 2026 (v30)
+
+- Passo a passo com lojas de referência ("Perto da loja X, vire à direita"), tirado do cadastro de lojas.
+- Um passo por vez no celular, com o trecho destacado no mapa (2D e 3D). No computador, toque num passo da lista.
+- Enviar loja, rota ou lista por link e QR Code: `?loja=slug`, `?loja=slug&rota=1` e `?lista=slug,slug`. O gerador é o `qr.js`, sem biblioteca externa.
+- "Onde parei" (tela Onde estou) e buscas recentes: ficam só no aparelho (`mm_parei` e `mm_rec` no localStorage).

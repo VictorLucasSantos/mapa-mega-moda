@@ -187,7 +187,7 @@ function paintProgress() {
   const left = Math.max(0, Math.round((l.m - S.walked) / 5) * 5);
   const nx = S.legs[S.i + 1];
   let then;
-  if (nx) { const d = diff(nx.b, l.b); then = `depois ${Math.abs(d) < 25 ? "siga em frente" : d > 0 ? "vire à <b>direita</b>" : "vire à <b>esquerda</b>"}${nx.name ? ` ${nx.lane ? "na" : /^corredor|^passarela|^hall/i.test(nx.name) ? "no" : "em"} ${esc(nx.name)}` : ""}`; }
+  if (nx) { const d = diff(nx.b, l.b), rf = Math.abs(d) < 25 ? null : MM.refLoja(S.g, l.end, S.store.id); then = `depois${rf ? `, perto da loja ${esc(rf.n)},` : ""} ${Math.abs(d) < 25 ? "siga em frente" : d > 0 ? "vire à <b>direita</b>" : "vire à <b>esquerda</b>"}${nx.name ? ` ${nx.lane ? "na" : /^corredor|^passarela|^hall/i.test(nx.name) ? "no" : "em"} ${esc(nx.name)}` : ""}`; }
   else then = "a loja fica no fim deste trecho";
   $("csub").innerHTML = `${left > 0 ? `~${left} m` : "poucos passos"} · ${then}`;
   mini();

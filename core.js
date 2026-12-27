@@ -404,11 +404,27 @@ MM.routeLens = function (g, from, tos) {
   return tos.map((_, i) => r && r.Ds[i] >= 0 ? r.dist[r.Ds[i]] : Infinity);
 };
 MM.meters = (u, g) => Math.max(5, Math.round(u * g.mpu / 5) * 5);
-/* passo a passo dentro de um piso: de `from` até a porta da loja `s` */
+/* loja que serve de referência perto de um ponto (curva): a mais próxima, até 8 m, sem contar box vago nem a loja de destino */
+MM.refLoja = function (g, p, skip) {
+  let b = null, bd = Infinity;
+  for (const s of g.stores) { if (s.vaga || !s.door || s.id === skip) continue;
+    const d = Math.hypot(s.door.x - p.x, s.door.y - p.y); if (d < bd) { bd = d; b = s; } }
+  return b && bd * g.mpu <= 8 ? b : null;
+};
+/* loja vizinha, do mesmo lado do corredor: ajuda a reconhecer a fachada na chegada */
+MM.vizinha = function (g, s) {
+  if (s.cx == null || !s.door) return null;
+  const vx = s.cx - s.door.x, vy = s.cy - s.door.y, vn = Math.hypot(vx, vy); if (vn < 1) return null; let b = null, bd = Infinity;
+  for (const o of g.stores) { if (o === s || o.vaga || o.id === s.id) continue;
+    const dx = o.cx - s.cx, dy = o.cy - s.cy, d = Math.hypot(dx, dy); if (d < 1 || d > Math.max(s.bw, s.bh) * 1.6 || Math.abs((vx * dx + vy * dy) / (vn * d)) > 0.35) continue;
+    if (d < bd) { bd = d; b = o; } }
+  return b;
+};
+/* passo a passo dentro de um piso: de `from` até a porta da loja `s`. geo[i] = pontos do mapa percorridos no passo i */
 MM.walk = function (g, from, s, label) {
-  const r = MM.route(g, from, s.door), steps = [];
-  const arrive = side => `Chegou: <b>${esc(s.n)}</b>${s.num ? ` — box <b>${esc(s.num)}</b>` : ""}${side ? ", " + side : ""}.`;
-  if (!r) { steps.push(`${label} vá até a <b>${esc(s.lane.name)}</b>.`); steps.push(arrive("")); return { pts: [from, s.door], steps }; }
+  const r = MM.route(g, from, s.door), steps = [], geo = [], viz = MM.vizinha(g, s);
+  const arrive = side => `Chegou: <b>${esc(s.n)}</b>${s.num ? ` — box <b>${esc(s.num)}</b>` : ""}${side ? ", " + side : ""}${viz ? `, ao lado da loja <b>${esc(viz.n)}</b>` : ""}.`;
+  if (!r) { steps.push(`${label} vá até a <b>${esc(s.lane.name)}</b>.`); steps.push(arrive("")); return { pts: [from, s.door], steps, geo: [[from, s.door], [s.door]] }; }
   /* trechos curtos (ziguezague da rede desenhada) entram no trecho anterior; a curva é medida pela direção geral de cada trecho */
   const legs = [];
   for (const l0 of r.legs) { const l = Object.assign({}, l0), p = legs[legs.length - 1];
@@ -419,22 +435,26 @@ MM.walk = function (g, from, s, label) {
   if (legs.length && legs[0].len * g.mpu < 1.5) legs.shift();
   const via = l => l.seg.kind === "lane" ? `pela <b>${esc(l.seg.name)}</b>` : (/^corredor|^passarela|^escada|^hall/i.test(l.seg.name) ? "pelo" : "por") + ` <b>${esc(l.seg.name)}</b>`;
   legs.forEach((l, i) => {
-    const m = MM.meters(l.len, g);
+    const m = MM.meters(l.len, g), i0 = r.pts.indexOf(l.p0), i1 = r.pts.indexOf(l.p1);
+    geo.push((i === 0 ? [from] : []).concat(i0 >= 0 && i1 > i0 ? r.pts.slice(i0, i1 + 1) : [l.p0, l.p1]));
     if (i === 0) steps.push(`${label} siga ${via(l)} por ~${m} m.`);
     else { const p = legs[i - 1], a = p.d1, b = l.d0; let turn = "";
       if (a && b) { const cr = a[0] * b[1] - a[1] * b[0], dt = a[0] * b[0] + a[1] * b[1]; if (dt < 0.82) turn = (cr > 0 ? "Vire " + (dt < -0.5 ? "bem " : "") + "à direita" : "Vire " + (dt < -0.5 ? "bem " : "") + "à esquerda"); }
-      if (l.seg.kind === "lane") steps.push(`${turn ? turn + ", entre" : "Entre"} na <b>${esc(l.seg.name)}</b> e ande ~${m} m.`);
-      else steps.push(turn ? `${turn} e siga ${via(l)} por ~${m} m.` : `Continue ${via(l)} por ~${m} m.`); }
+      /* a curva é reconhecida pela vitrine que fica nela, não só pelos metros */
+      const rf = turn || l.seg.kind === "lane" ? MM.refLoja(g, l.p0, s.id) : null, perto = rf ? `Perto da loja <b>${esc(rf.n)}</b>, ` : "";
+      if (rf) turn = turn.replace("Vire", "vire");
+      if (l.seg.kind === "lane") steps.push(`${perto}${turn ? turn + ", entre" : rf ? "entre" : "Entre"} na <b>${esc(l.seg.name)}</b> e ande ~${m} m.`);
+      else steps.push(turn ? `${perto}${turn} e siga ${via(l)} por ~${m} m.` : `Continue ${via(l)} por ~${m} m.`); }
   });
-  if (!legs.length) steps.push(`${label} a loja está a poucos passos, na <b>${esc(s.lane.name)}</b>.`);
+  if (!legs.length) steps.push(`${label} ${s.lane ? `a loja está a poucos passos, na <b>${esc(s.lane.name)}</b>` : "é a poucos passos"}.`), geo.push([from].concat(r.pts));
   let side = "";
   const n = r.pts.length;
-  if (n >= 2) {
+  if (n >= 2 && s.cx != null) { /* banheiro, escada e "onde parei" são pontos, sem lado */
     const a = r.pts[n - 2], b = r.pts[n - 1], dx = b.x - a.x, dy = b.y - a.y;
     if (Math.hypot(dx, dy) > 2) side = (dx * (s.cy - s.door.y) - dy * (s.cx - s.door.x)) > 0 ? "à sua direita" : "à sua esquerda";
   }
-  steps.push(arrive(side));
-  return { pts: [from].concat(r.pts), steps };
+  steps.push(arrive(side)); geo.push([s.door]);
+  return { pts: [from].concat(r.pts), steps, geo };
 };
 
 /* ---------- trajeto completo (entre pisos e prédios), distâncias e ordem por proximidade ---------- */
@@ -458,29 +478,32 @@ MM.arrival = function (g, ex) {
   return { x: b.x, y: b.y };
 };
 MM.leg = function (G, from, s, label) {
-  const g = G[s.g], B = MM.BUILD[s.b], steps = [], parts = [], vert = []; let m = 0, warn = "";
-  const floorMove = (f0, how) => {
+  const g = G[s.g], B = MM.BUILD[s.b], steps = [], geo = [], parts = [], vert = []; let m = 0, warn = "";
+  /* geo[i] = { g: piso, pts } do passo i: é o que o mapa destaca no "um passo por vez" */
+  const add = (t, gk, pts) => { steps.push(t); geo.push({ g: gk, pts }); };
+  const floorMove = (f0, how, gk, pt) => {
     if (s.f === f0) return;
-    if (s.f === "G3" || f0 === "G3") steps.push(`Vá até a área <b>${MM.FLOORS[s.f]}</b> (siga as placas “G3”).`);
-    else steps.push(`Pegue ${how || "a escada rolante/elevador"} e ${MM.FLEVEL[s.f] > MM.FLEVEL[f0] ? "suba" : "desça"} para o <b>${MM.FLOORS[s.f]}</b>.`);
+    if (s.f === "G3" || f0 === "G3") add(`Vá até a área <b>${MM.FLOORS[s.f]}</b> (siga as placas “G3”).`, gk, [pt]);
+    else add(`Pegue ${how || "a escada rolante/elevador"} e ${MM.FLEVEL[s.f] > MM.FLEVEL[f0] ? "suba" : "desça"} para o <b>${MM.FLOORS[s.f]}</b>.`, gk, [pt]);
   };
-  const walkIn = (start, lab) => { const w = MM.walk(g, start, s, lab); steps.push(...w.steps); parts.push({ g: g.key, pts: w.pts }); m += plen(w.pts) * g.mpu; };
-  const exitTo = (fg, to) => { to = to || fg.entry; const r = MM.route(fg, from, to); if (r) { parts.push({ g: fg.key, pts: [from].concat(r.pts) }); m += r.len * fg.mpu; } };
+  const walkIn = (start, lab) => { const w = MM.walk(g, start, s, lab); w.steps.forEach((t, i) => add(t, g.key, w.geo[i])); parts.push({ g: g.key, pts: w.pts }); m += plen(w.pts) * g.mpu; };
+  const exitTo = (fg, to) => { to = to || fg.entry; const r = MM.route(fg, from, to); if (!r) return [from, to]; const pts = [from].concat(r.pts); parts.push({ g: fg.key, pts }); m += r.len * fg.mpu; return pts; };
   const fg = from && G[from.g];
   if (!fg) {
-    steps.push(`Comece pela entrada do <b>${B.name}</b>.`); floorMove("T"); walkIn(g.entry, "Da entrada,");
+    add(`Comece pela entrada do <b>${B.name}</b>.`, g.key, [g.entry]); floorMove("T", null, g.key, g.entry); walkIn(g.entry, "Da entrada,");
     warn = "Marque sua posição (botão “Marcar onde estou”, QR Code do corredor ou “Estou nesta loja”) para a rota sair de onde você está.";
   } else if (fg.b !== s.b) {
-    steps.push(s.b === "real" || fg.b === "real" ? `Esta loja fica em outro shopping: o <b>${B.name}</b>. Lá, comece pela entrada.` : `Saia do <b>${MM.BUILD[fg.b].name}</b> e vá ao <b>${B.name}</b> — os prédios do complexo ficam lado a lado.`);
-    exitTo(fg); m += MM.PEN.building; floorMove("T"); if (s.f !== "T") m += MM.PEN.floor; walkIn(g.entry, "Da entrada,");
+    const saida = exitTo(fg);
+    add(s.b === "real" || fg.b === "real" ? `Esta loja fica em outro shopping: o <b>${B.name}</b>. Lá, comece pela entrada.` : `Saia do <b>${MM.BUILD[fg.b].name}</b> e vá ao <b>${B.name}</b> — os prédios do complexo ficam lado a lado.`, fg.key, saida);
+    m += MM.PEN.building; floorMove("T", null, g.key, g.entry); if (s.f !== "T") m += MM.PEN.floor; walkIn(g.entry, "Da entrada,");
   } else if (from.g !== s.g) {
     const ex = MM.vert(fg, from), ar = MM.arrival(g, ex), nm = ex.t ? MM.VN[ex.t] : null;
-    steps.push(nm ? `Vá até ${nm.a} mais perto de você (marcado no mapa).` : "Vá até a escada/elevador mais próximo.");
-    exitTo(fg, ex); m += MM.PEN.floor; floorMove(fg.f, nm && nm.a); walkIn(ar, ex.t ? "Saindo " + nm.d + "," : "Saindo da escada,");
+    add(nm ? `Vá até ${nm.a} mais perto de você (marcado no mapa).` : "Vá até a escada/elevador mais próximo.", fg.key, exitTo(fg, ex));
+    m += MM.PEN.floor; floorMove(fg.f, nm && nm.a, fg.key, ex); walkIn(ar, ex.t ? "Saindo " + nm.d + "," : "Saindo da escada,");
     const up = MM.FLEVEL[s.f] > MM.FLEVEL[fg.f], fl = MM.FLOORS[s.f].split(" ·")[0];
     vert.push({ g: fg.key, x: ex.x, y: ex.y, text: (up ? "Suba" : "Desça") + " para o " + fl, dir: up ? "up" : "down" }, { g: g.key, x: ar.x, y: ar.y, text: "Você chega aqui" });
   } else walkIn(from, label || "De onde você está,");
-  return { steps, warn, m, parts, vert };
+  return { steps, geo, warn, m, parts, vert };
 };
 /* metros (aprox.) de `from` até a porta de cada loja — usado para ordenar listas "do mais perto ao mais longe" */
 MM.distMany = function (G, from, stores) {
@@ -581,6 +604,18 @@ function lines(name) {
   }
   return out;
 }
+/* trecho do passo atual: linha cheia por cima da rota, com a ponta indicando o sentido; passo sem deslocamento vira um anel */
+function trechoSvg(pts) {
+  const q = (pts || []).filter((p, i, a) => !i || Math.hypot(p.x - a[i - 1].x, p.y - a[i - 1].y) > 0.5); if (!q.length) return "";
+  const z = q[q.length - 1];
+  if (q.length < 2) return `<g class="trecho" transform="translate(${r1(z.x)} ${r1(z.y)})" pointer-events="none"><g class="pin"><circle r="15" fill="none" stroke="var(--halo,#fff)" stroke-width="7"/><circle r="15" fill="none" stroke="var(--me)" stroke-width="3.5"/></g></g>`;
+  const l = q.map(p => r1(p.x) + "," + r1(p.y)).join(" "), y = q[q.length - 2], a = Math.atan2(z.y - y.y, z.x - y.x) * 180 / Math.PI;
+  return `<g class="trecho" pointer-events="none"><polyline points="${l}" fill="none" stroke="var(--halo,#fff)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${l}" fill="none" stroke="var(--me)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<g transform="translate(${r1(z.x)} ${r1(z.y)}) rotate(${r1(a)})"><g class="pin"><path d="M-8 -10L11 0L-8 10Z" fill="var(--me)" stroke="var(--halo,#fff)" stroke-width="2.5" stroke-linejoin="round"/></g></g></g>`;
+}
+/* "Onde parei": pino abaixo do ponto (a placa da entrada e os selos de andar ficam acima), em tamanho fixo de tela */
+MM.CARRO = "M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v3M17 16v3M7.5 14h.01M16.5 14h.01";
+const pareiSvg = p => `<g class="parei" pointer-events="none" transform="translate(${r1(p.x)} ${r1(p.y)})"><g class="lgs"><path d="M0 14L7 23H-7Z" fill="var(--acc2,#2b2860)"/><circle cy="35" r="15" fill="var(--acc2,#2b2860)" stroke="var(--halo,#fff)" stroke-width="2"/><g transform="translate(-9.6 25.4) scale(.8)"><path d="${MM.CARRO}" fill="none" stroke="var(--panel,#fff)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>`;
 function routeSvg(paths) {
   let h = "";
   paths.forEach((path, k) => {
@@ -677,12 +712,13 @@ MM.draw = function (g, o) {
     h += lab(6, flip ? "end" : "start");
     if (len > 260) h += lab(len - 6, flip ? "start" : "end");
   }
-  h += routeSvg(paths);
+  h += o.trecho ? `<g opacity=".5">${routeSvg(paths)}</g>${trechoSvg(o.trecho)}` : routeSvg(paths);
   { const seen = {}; (o.badges || []).forEach(bd => { const kk = Math.round(bd.x / 20) + "," + Math.round(bd.y / 20), k = seen[kk] = (seen[kk] == null ? 0 : seen[kk] + 1); h += MM.badgeSvg(bd.x, bd.y, bd.text, !!MM.dark, Math.hypot(bd.x - g.entry.x, bd.y - g.entry.y) < 40, bd.dir, k); }); }
   if (paths.length && (!o.stops || o.fac)) { const l = paths[paths.length - 1], e = l[l.length - 1]; if (e) h += `<circle cx="${r1(e.x)}" cy="${r1(e.y)}" r="6" fill="var(--acc)" stroke="#fff" stroke-width="2" pointer-events="none"/>`; }
   if (o.feitos) for (const s of g.stores) if (o.feitos.includes(s.id)) h += `<g class="stp feito" transform="translate(${r1(s.door.x)} ${r1(s.door.y)})" pointer-events="none"><g class="pin"><path d="M0 0C-3-8-11-12-11-20a11 11 0 0122 0C11-12 3-8 0 0z" fill="var(--chip,#eeedf6)" stroke="var(--mut,#58567c)" stroke-width="1.6"/><path d="M-4.5 -20l3 3 6-6" fill="none" stroke="var(--mut,#58567c)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
   if (o.stops) for (const s of g.stores) { const n = o.stops[s.id]; if (n) h += `<g class="stp" transform="translate(${r1(s.door.x)} ${r1(s.door.y)})" pointer-events="none"><g class="pin"><path d="M0 0C-3-8-11-12-11-20a11 11 0 0122 0C11-12 3-8 0 0z" fill="var(--lst)" stroke="#fff" stroke-width="2.4"/><text y="-16.5" font-size="11" font-weight="900" fill="var(--lst-ink,#fff)" text-anchor="middle">${n}</text></g></g>`; }
   if (o.me) h += `<g transform="translate(${o.me.x} ${o.me.y})" pointer-events="none"><g class="pin"><circle class="pulse" r="8" fill="var(--me)"/><circle r="9" fill="var(--me)" stroke="#fff" stroke-width="3"/><circle r="3" fill="#fff"/></g></g>`;
+  if (o.parei) h += pareiSvg(o.parei);
   /* placa da entrada em tamanho fixo de tela, acima dos rótulos das lojas e da rota */
   if (!o.edit) { const EX = g.entry.x, EY = g.entry.y; h += `<g class="ent" data-x="${r1(EX)}" data-y="${r1(EY)}" pointer-events="none" transform="translate(${r1(EX)} ${r1(EY)})"><g class="lgs"><rect x="-56" y="-12" width="112" height="24" rx="6" fill="var(--ent-bg,#2b2860)" stroke="var(--halo)" stroke-width="1.5"/><text y="4.5" font-size="12" font-weight="800" fill="var(--ent-ink,#fff)" text-anchor="middle">Entrada/Escadas</text></g></g>`; }
   for (const m of (MM.MARCOS[g.key] || [])) { const t = MM.MT[m.t]; if (t) h += `<g ${o.edit ? `data-h="M:${m.id}|m" style="cursor:move"` : 'pointer-events="none"'}><circle cx="${r1(m.x)}" cy="${r1(m.y)}" r="${o.edit ? 13 : 9.5}" fill="var(--panel,#fff)" stroke="${o.selSeg === "M:" + m.id ? "#e65100" : "var(--acc2,#2b2860)"}" stroke-width="${o.selSeg === "M:" + m.id ? 3.2 : 1.8}"/>${MM.mtSvg(m.t, m.x, m.y, 12, "var(--acc2,#2b2860)")}</g>`; }
@@ -791,6 +827,8 @@ MM.draw3d = function (g, o) {
   for (const m of (MM.MARCOS[g.key] || [])) { const t = MM.MT[m.t]; if (!t) continue; const p = P(m.x, m.y, 3); h += `<g pointer-events="none"><circle cx="${r1(p.x)}" cy="${r1(p.y)}" r="9.5" fill="${D ? "#232250" : "#fff"}" stroke="${D ? "#8f89ff" : "#2b2860"}" stroke-width="1.8"/>${MM.mtSvg(m.t, p.x, p.y, 12, D ? "#c9c6ff" : "#2b2860")}</g>`; }
   const lift = paths.map(pa => (pa || []).map(p => P(p.x, p.y, 1.5)));
   lift.forEach(pa => { if (pa.length < 2) return; const pts = pa.map(pt).join(" "); h += `<polyline points="${pts}" fill="none" stroke="${D ? "#14132e" : "#fff"}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/><polyline class="route" points="${pts}" fill="none" stroke="var(--me)" stroke-width="4" stroke-dasharray="8 4" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`; });
+  if (o.trecho) h += trechoSvg(o.trecho.map(p => P(p.x, p.y, 1.5)));
+  if (o.parei) h += pareiSvg(P(o.parei.x, o.parei.y, 0));
   const pin = (p, fill, label) => `<g pointer-events="none" style="--pin-ink:${fill === "var(--lst)" ? "var(--lst-ink,#fff)" : "#fff"}"><line x1="${r1(p.x)}" y1="${r1(p.y)}" x2="${r1(p.x)}" y2="${r1(p.y - 15)}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><circle cx="${r1(p.x)}" cy="${r1(p.y - 20)}" r="8.5" fill="${fill}" stroke="#fff" stroke-width="2.2"/>${label != null ? `<text x="${r1(p.x)}" y="${r1(p.y - 16.8)}" font-size="9.5" font-weight="800" fill="var(--pin-ink,#fff)" text-anchor="middle">${label}</text>` : ""}</g>`;
   { const seen = {}; (o.badges || []).forEach(bd => { const p = P(bd.x, bd.y, 0), kk = Math.round(bd.x / 20) + "," + Math.round(bd.y / 20), k = seen[kk] = (seen[kk] == null ? 0 : seen[kk] + 1); h += MM.badgeSvg(p.x, p.y, bd.text, D, Math.hypot(bd.x - g.entry.x, bd.y - g.entry.y) < 40, bd.dir, k); }); }
   if (o.feitos) for (const s of g.stores) if (o.feitos.includes(s.id)) h += pin(P(s.door.x, s.door.y, 0), "var(--mut)", null);
