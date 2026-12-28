@@ -372,6 +372,12 @@ Lista numerada com número condensado e tabular em muted, texto 14.5px e, sob ca
 ### Um passo por vez
 Gaveta compacta no celular: "Passo 2 de 5", barra segmentada, texto de 17px e uma ação primária ("Próximo passo", e "Cheguei" no último). No mapa, o trecho do passo é uma linha azul cheia (`--me`) com ponta de seta; o resto da rota cai a 50%. No computador, a própria lista de passos é clicável e o passo ativo ganha fundo `--chip`.
 
+### Foco na rota
+Com uma rota aberta, só a cor das outras lojas recua (40%; 60% no alto contraste). Nomes e corredores ficam em contraste cheio, e continuam acesas a loja de destino e as que o passo cita. O primeiro passo mostra a rota do começo ao fim; a chegada aproxima da loja. A linha do passo se desenha uma vez, em 420 ms, no sentido da caminhada, e não se anima com `prefers-reduced-motion`.
+
+### Ficha compacta e busca marcada
+Na ficha do celular, uma fila só: "Traçar rota" (rosa), "Lista", favorita e compartilhar (ícones de 50px com nome acessível). Na busca, a palavra que bateu ganha fundo `--warn-bg` e fio `--gold-ink`; o texto mantém a cor.
+
 ### Compartilhar com QR Code
 O QR é sempre preto sobre branco, nos três temas, com margem de 4 módulos. Acima da versão 15 o app não desenha o código e oferece só o link.
 
