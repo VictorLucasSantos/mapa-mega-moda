@@ -378,6 +378,9 @@ O QR é sempre preto sobre branco, nos três temas, com margem de 4 módulos. Ac
 ### Onde parei
 Pino `--acc2` abaixo do ponto, com ícone de carro em traço; não usa rosa, porque não é seleção nem ação. Na tela inicial há uma linha de atalho (fio de 1px, ícone em `--acc2`): "Guardar onde parei" ou, com a vaga guardada, "Voltar para onde parei". Com a gaveta recolhida, o botão "Onde parei" da faixa faz o mesmo.
 
+### Favoritas, voz, ofertas e encontro
+Favorita e voz são botões de ícone de 40px (`.pvx`), sem texto e com `aria-pressed`, para a ficha e o passo manterem uma única ação primária. Coração cheio em `--acc` é seleção; som ligado é `--acc2` cheio. "Oferta no caminho" fica sob o texto do passo: etiqueta em `--gold-ink`, no máximo duas linhas, sem caixa. O ponto de encontro usa o pino de "Onde parei" com ícone de pessoa.
+
 ### Totem e apresentação
 Capa e faixa de narração em `--navy2`, com fio e apoio em dourado e texto branco. No totem, controles de 56px ou mais e nada que dependa do aparelho da pessoa. "Destaque" é sempre escrito num selo com fio, nunca só pela estrela.
 
