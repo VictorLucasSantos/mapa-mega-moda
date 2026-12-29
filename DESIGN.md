@@ -221,8 +221,12 @@ Quadrado chapado na cor do tipo, sem contorno nem sombra. De perto, plaquinha co
 ### Um passo por vez
 Gaveta compacta no celular: "Passo 2 de 5", barra segmentada, texto de 21px e uma ação primária ("Próximo passo", e "Cheguei" no último). No mapa, o trecho do passo é uma linha azul cheia (`--me`) com ponta de seta; o resto da rota cai a 50%. No computador, a própria lista de passos é clicável e o passo ativo ganha fundo `--chip`.
 
-### Foco na rota
-Com uma rota aberta, só a cor das outras lojas recua (40%; 60% no alto contraste). Nomes e corredores ficam em contraste cheio, e continuam acesas a loja de destino e as que o passo cita. O primeiro passo mostra a rota do começo ao fim; a chegada aproxima da loja. A linha do passo se desenha uma vez, em 420 ms, no sentido da caminhada, e não se anima com `prefers-reduced-motion`.
+### Rota acesa
+Com rota aberta (loja, serviço ou Minha lista), o mapa inteiro perde a cor e escurece, em 2D e 3D. Ficam acesos só: o caminho, em azul contínuo de 5px com borda branca; o trecho do passo atual, mais grosso, com o resto em azul claro; o destino dourado; e as lojas citadas nos passos, que são referência para quem anda. Fechou a rota, as cores voltam. O primeiro passo mostra a rota do começo ao fim; a chegada aproxima da loja. A linha do passo se desenha uma vez, em 420 ms, e não se anima com `prefers-reduced-motion`.
+
+- As cores viram cinza no próprio desenho (`apagaMapa`, classe `.ap`), sem filtro sobre as formas, para não pesar em celular simples. Só a imagem da planta usa filtro, com opacidade como garantia.
+- No alto contraste, feito para sol forte, o fundo continua claro e só o caminho é reforçado.
+- O nome da loja escolhida nunca fica atrás de "Marcar onde estou": sobe para cima da loja.
 
 ### Compartilhar com QR Code
 O QR é sempre preto sobre branco, nos três temas, com margem de 4 módulos. Acima da versão 15 o app não desenha o código e oferece só o link.
