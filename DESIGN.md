@@ -228,6 +228,15 @@ Com rota aberta (loja, serviço ou Minha lista), o mapa inteiro perde a cor e es
 - No alto contraste, feito para sol forte, o fundo continua claro e só o caminho é reforçado.
 - O nome da loja escolhida nunca fica atrás de "Marcar onde estou": sobe para cima da loja.
 
+### Região
+Ruas em volta dos prédios, chapadas e discretas: chão, vizinhos e vias nos tons do painel; verde e azul só no parque e no córrego. A cor forte fica para os nossos prédios.
+
+- Prédio aberto ou de destino em dourado; os outros em marinho. Placa de 44px com nome e uma linha de apoio (lojas, encontradas, da lista ou "Você está aqui").
+- Prédio sem contorno conhecido é só um ponto com placa. Nunca desenhar um contorno inventado.
+- Placas e nomes de rua têm tamanho fixo na tela e nunca se cobrem, nem cobrem a linha da rota. Nome que não cabe no trecho reto some.
+- Com rota entre prédios vale a "Rota acesa": o resto apaga e o passo atual fica mais forte.
+- O crédito do OpenStreetMap fica sempre visível no canto de baixo.
+
 ### Compartilhar com QR Code
 O QR é sempre preto sobre branco, nos três temas, com margem de 4 módulos. Acima da versão 15 o app não desenha o código e oferece só o link.
 
