@@ -60,6 +60,11 @@ Sem preencher o `config.js` o app funciona em modo estático (dados embutidos, s
 
 ## Novidades
 
+### Painel revisto (cache v45)
+
+- Editor de planta: nomes das lojas legíveis e sem sobreposição (apareciam como tarjas pretas). O desenho vem do `core.js`: ao mudar cor ou classe do mapa, confira também o `admin.html`.
+- Trocar de aba não descarta a planta sem salvar; tamanho das lojas e largura do corredor ajustados pelo teclado também contam como mudança; "Desvincular" aparece logo após vincular o lojista.
+
 ### Nomes das ruas na Região (cache v44)
 
 - O nome da rua da entrada aparece no trecho mais perto da porta. Ruas que vinham por extenso no OpenStreetMap ficaram com o número (Rua 227, Rua 62).
